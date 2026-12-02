@@ -106,28 +106,32 @@
 
     </div>
 {% if show.work %}
+  {# Uni tasks: the open tasks of Todoist's "uni" project (plugins/app.py, todoist_uni) #}
   <aside class="panel home-uni{{ lock_class('work') }}">
     <header class="panel-head">
-      <h2><a href="/work">{{ names.work }}</a></h2>
-      <span class="muted">{% if uni.semester and not uni.semester.before %}{% if uni.semester.on_break %}Break week{% elif uni.semester.after %}Semester over{% else %}Week {{ uni.semester.n }} of {{ uni.semester.total }}{% endif %} · {% endif %}{{ uni.top }} tasks</span>
+      <h2><a href="{{ uni.url }}" target="_blank" rel="noopener">Uni tasks</a></h2>
+      {% if uni.semester and not uni.semester.before %}<span class="muted">{% if uni.semester.on_break %}Break week{% elif uni.semester.after %}Semester over{% else %}Week {{ uni.semester.n }} of {{ uni.semester.total }}{% endif %}</span>{% endif %}
     </header>
     <div class="home-picks">
+      {% if uni.state == "no-token" %}<p class="empty">Connect Todoist to see your uni tasks: <a href="/work?view=settings">eLearn → Settings</a>.</p>
+      {% else %}
+      {% if uni.error %}<p class="muted small-print">{{ uni.error }}{% if uni.next %} Showing the last list.{% endif %}</p>{% endif %}
       {% if uni.next %}
-      <h3>Urgent and high priority</h3>
       <ul class="task-list">
         {% for t in uni.next %}
-        <li class="task p{{ t.priority }}" style="--c: {{ t.course_id|course_color }}"><div class="task-main">
-          <a class="task-title" href="/work?edit={{ t.id }}">{{ t.title }}</a>
-          <div class="meta">{% if t.course %}<span class="subject">{{ t.course }}</span>{% endif %}
-            <span class="{{ 'over-text' if t.days_left is not none and t.days_left < 0 }}">{% if t.due %}{{ t.due|nice_date }} · {{ t.due|days_ago }}{% else %}no deadline{% endif %}</span></div>
+        <li class="task p{{ t.priority }}" style="--c: var(--muted)"><div class="task-main">
+          <a class="task-title" href="{{ t.url }}" target="_blank" rel="noopener">{{ t.title }}</a>
+          <div class="meta">
+            <span class="{{ 'over-text' if t.days_left is not none and t.days_left < 0 }}">{% if t.due %}{{ t.due|nice_date }}{% if t.due_time %} {{ t.due_time }}{% endif %} · {{ t.due|days_ago }}{% else %}no deadline{% endif %}</span></div>
         </div></li>
         {% endfor %}
       </ul>
-      {% else %}<p class="empty">Nothing urgent or high priority. <a href="/work?view=add">Add a task</a>.</p>{% endif %}
+      {% elif not uni.error %}<p class="empty">Nothing open in your uni project.</p>{% endif %}
+      {% endif %}
     </div>
     <div class="actions">
-      <a class="btn primary" href="/work">Open</a>
-      <a class="btn" href="/work?view=add">Add a task</a>
+      <a class="btn primary" href="{{ uni.url }}" target="_blank" rel="noopener">Open Todoist</a>
+      <a class="btn" href="/work">eLearn</a>
     </div>
     {% if 'work' in locked %}{{ cover('work') }}{% endif %}
   </aside>

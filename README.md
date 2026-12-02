@@ -22,6 +22,7 @@ ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook 
 - [Settings](#settings)
 - [Strava](#strava)
 - [eLearn and Outlook](#elearn-and-outlook)
+- [Todoist](#todoist)
 - [Expenses from Obsidian](#expenses-from-obsidian)
 - [Plans in Obsidian](#plans-in-obsidian)
 - [Commands](#commands)
@@ -33,21 +34,21 @@ ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook 
 |---|---|
 | ![HSK word lists](docs/chinese.png) | ![Workout stats](docs/workouts.png) |
 
-| Quotes | Work |
+| Quotes | Finance |
 |---|---|
-| ![Quotes](docs/quotes.png) | ![Work tasks](docs/work.png) |
+| ![Quotes](docs/quotes.png) | ![Finance budget](docs/finance.png) |
 
-| Finance | Settings |
-|---|---|
-| ![Finance budget](docs/finance.png) | ![Settings](docs/settings.png) |
+| Settings |
+|---|
+| ![Settings](docs/settings.png) |
 
 ## What's in it
 
-- **Home**: today's date, a quote of the day, today's HSK words, your workout streaks and today's plan, what's left of today's budget, and your next Work tasks.
+- **Home**: today's date, a quote of the day, today's HSK words, your workout streaks and today's plan, what's left of today's budget, and your open uni tasks from Todoist ([Todoist](#todoist)).
 - **HSK**: Chinese words in three lists (to learn, to revise, learnt). Learnt words come back to revise after a week by themselves.
 - **Workouts**: log sets (several at once, or a whole plan in one go), make plans with their own icons and put them on days of the week. Stats has a month calendar with your plan icons, a shoe on run days and your week streak, which days you train most, and your running from Strava. History lists every workout and every run. Your plans can also be copied into an Obsidian note ([Plans in Obsidian](#plans-in-obsidian)). Any list (a plan's exercises, a day's log) reorders by dragging the dash handle on the right of each row.
 - **Finance**: expenses against a daily and a monthly budget (with a pie of where it went), savings balances by month, and your investments (read from Interactive Brokers and Wise if you connect them). Expenses can also be jotted in your Obsidian daily notes and logged with one command ([Expenses from Obsidian](#expenses-from-obsidian)).
-- **Work**: deadlines and tasks per course, with priorities (finished ones fold away under Done); with `elearn` installed also Courses and Faculty tabs that read Sunway University's eLearn and Outlook ([eLearn and Outlook](#elearn-and-outlook)).
+- **eLearn**: with `elearn` installed, Courses and Faculty tabs that read Sunway University's eLearn and Outlook ([eLearn and Outlook](#elearn-and-outlook)); Settings holds your courses, the eLearn sign-in and the Todoist token.
 - **Quotes** and **Thoughts**: little notebooks with tags.
 
 Keys: Tab and Shift+Tab move between fields and buttons, as on any web page (pages are picked from the top menu). In the workout log form, Enter steps from the exercise to reps, weight and the next set, and Ctrl+Enter logs it. A drag handle with focus moves its row with the up and down arrow keys.
@@ -91,7 +92,7 @@ ln -s "$PWD/bin/skyydb" ~/.local/bin/skyydb   # any folder on your PATH works
 
 ## Choose your features
 
-The features are `chinese` (the HSK page), `workouts`, `finance`, `work`, `elearn` (Work's Courses and Faculty tabs, for Sunway University students), `quotes` and `thoughts`. Install just the ones you want:
+The features are `chinese` (the HSK page), `workouts`, `finance`, `work`, `elearn` (the eLearn page's Courses and Faculty tabs, for Sunway University students), `quotes` and `thoughts`. Install just the ones you want:
 
 ```bash
 skyydb install finance workouts chinese
@@ -135,7 +136,7 @@ Then paste your profile link on **Workouts → Settings** and press **Sign in to
 
 ## eLearn and Outlook
 
-For Sunway University students: with the `elearn` feature, Work gets a **Courses** tab and a **Faculty** tab that read your eLearn (activity stream, every course's announcements, course messages and your grades) and your Outlook inbox from this semester, newest first.
+For Sunway University students: with the `elearn` feature, the eLearn page gets a **Courses** tab and a **Faculty** tab that read your eLearn (activity stream, every course's announcements, course messages and your grades) and your Outlook inbox from this semester, newest first.
 
 - **Courses** shows your subjects, with a chip per course: sub-tabs **New** (the last 7 days), **Assessments**, **Classes** and **Other**.
 - **Faculty** shows the faculty, school and career pages and other mail: **New**, **Internships**, **Events**, **Opportunities**, **Notices** and **Other**.
@@ -149,7 +150,11 @@ cd scrapers/elearn
 UV_PROJECT_ENVIRONMENT=~/.local/share/venvs/elearn uv sync
 ```
 
-Then on **Work → Settings**, under **eLearn and Outlook**, save your Sunway ID and password. They go to `~/.config/elearn/credentials`, readable by you alone, never into this folder, and the password isn't shown again. **Sign in to Outlook** opens a window once so you can approve the sign-in on your phone (Microsoft asks again about every two weeks); **Sign in to eLearn** does the same if eLearn ever wants a code. After that, **Refresh** on the Courses or Faculty tab reads everything again (about a minute). More in [its README](scrapers/elearn/README.md).
+Then on **eLearn → Settings**, under **eLearn and Outlook**, save your Sunway ID and password. They go to `~/.config/elearn/credentials`, readable by you alone, never into this folder, and the password isn't shown again. **Sign in to Outlook** opens a window once so you can approve the sign-in on your phone (Microsoft asks again about every two weeks); **Sign in to eLearn** does the same if eLearn ever wants a code. After that, **Refresh** on the Courses or Faculty tab reads everything again (about a minute). More in [its README](scrapers/elearn/README.md).
+
+## Todoist
+
+Home's **Uni tasks** card lists the open tasks of your Todoist project called `uni` (and its sub-projects), soonest first. Make a personal API token in Todoist (**Settings → Integrations → Developer**) and paste it on **eLearn → Settings**, under **Todoist**. It's tried first, then kept in `~/.config/skyydb/todoist`, readable by you alone, never in this folder. (`$TODOIST_API_TOKEN` works too.) Home asks Todoist when it opens, at most every two minutes, and shows the last list if Todoist can't be reached. Tasks open in Todoist; nothing is changed there.
 
 ## Expenses from Obsidian
 
@@ -192,7 +197,7 @@ On **Workouts → Settings**, under **Plans in Obsidian**, give the path of a no
 
 Bundled in `static/fonts/`, each with its licence:
 
-- [Pixicons](https://www.pixicons.io) (MIT): the pixel icons for pages and plans
+- [Pixicons](https://www.pixicons.io) (MIT): the pixel icons for pages and plans (a few more sports icons were drawn for skyydb, in `static/fonts/pixicons/extra.json`)
 - [HackerNoon Pixel Icon Library](https://github.com/hackernoon/pixel-icon-library) (MIT): more pixel icons
 - [Cozette](https://github.com/slavfox/Cozette) (MIT): the app's small glyphs (lock, cog, tick)
 - [RuneScape Quill 8](https://github.com/RuneStar/fonts) from RuneStar's Old School RuneScape fonts (CC0): the font of quotes and thoughts

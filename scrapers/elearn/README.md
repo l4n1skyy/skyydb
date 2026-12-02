@@ -172,3 +172,14 @@ If the session cookie is still valid, step 1 lands straight on the stream and no
 - **Which courses are read:** the first step of `refresh.py` (`sync_courses`) switches off the modules you haven't starred in eLearn
   (`course_settings`, auto = 1) and deletes their rows from `stream_items`, `announcements` and `assessments`; star one later and it comes
   back at the next Refresh. Faculty / school / career pages are never switched off automatically. Double-clicking a chip switches a course by hand.
+
+## Auto-login in Zen (userscript)
+
+`make_userscript.py` writes `~/.local/share/elearn/sunway-autologin.user.js` (mode 600, holds your Sunway ID and
+password from the credentials file). Install **Violentmonkey** in Zen, then open `file:///home/<you>/.local/share/elearn/sunway-autologin.user.js`
+(or Violentmonkey's dashboard > **+** and paste it). From then on opening eLearn signs you in: it accepts the privacy
+dialog, picks **Sunway ID**, fills the ID form and presses Sign in. It gives up after a rejected password instead of
+retrying, and it stops at an MFA prompt. Run `make_userscript.py` again after changing the password.
+
+iZone only opens on the university wifi, so `probe_izone.py` (run once on campus) records what its login form looks
+like in `~/.local/share/elearn/izone-probe.json`; the script gets an iZone step from that.

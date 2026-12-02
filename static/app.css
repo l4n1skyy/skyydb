@@ -239,13 +239,14 @@ a.tile:hover { border-color: var(--axis); }
 
 .home { display: grid; gap: 20px; }
 .home .panel { display: flex; flex-direction: column; gap: 16px; padding: 22px; }
-.home-cols { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 20px; align-items: stretch; }
+.home-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: stretch; }
 .home-main { display: grid; gap: 20px; min-width: 0; }
 .home-main .tiles { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
 .home-main .picks { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
 .home-uni { contain: size; overflow: hidden; }  /* as tall as the column beside it, whatever it holds */
 .home-uni .home-picks { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--axis) transparent; }
 .home-uni .actions { margin-top: auto; }
+.home-uni .panel-head h2 { white-space: nowrap; }
 .home-uni .tiles { grid-template-columns: 1fr; }
 .home-uni .tile-value { font-size: 1.5rem; }
 .home-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 16px 28px; align-items: stretch; }
@@ -840,8 +841,8 @@ table.costs td.n { width: 6.5em; }
 .uni-group.overdue { border-color: var(--danger); }
 .tag-filter .chip[style] { border-color: color-mix(in srgb, var(--c) 45%, transparent); }
 .tag-filter .chip[style]::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; }
-.tag-filter .chip[style][aria-current] { background: var(--c); border-color: var(--c); color: #11111b; }
-.tag-filter .chip[style][aria-current]::before { background: #11111b; }
+.tag-filter .chip[style][aria-current] { background: var(--c); border-color: var(--c); color: var(--on-accent); }
+.tag-filter .chip[style][aria-current]::before { background: var(--on-accent); }
 .task-list { list-style: none; margin: 0; padding: 0; }
 .task { display: block; padding: 0; border-top: 1px solid var(--border); border-left: 3px solid var(--c, transparent); }
 .task:first-child { border-top: 0; }
@@ -962,7 +963,7 @@ table.costs td.n { width: 6.5em; }
 .form-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
 @media (max-width: 700px) { .course-table { table-layout: auto; } .course-table input:not([type="checkbox"]) { width: 100%; min-width: 7em; } }
 .course-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.course-table input[type="checkbox"] { accent-color: #cba6f7; }
+.course-table input[type="checkbox"] { accent-color: var(--accent); }
 .course-table th:nth-child(4), .course-table td:nth-child(4) { padding-left: 0; padding-right: 12px; text-align: center; }
 .course-table input[type="checkbox"] { width: auto; margin: 0; vertical-align: middle; }
 

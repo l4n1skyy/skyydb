@@ -4,7 +4,7 @@ thoughts, work, and Settings.
 Datasette's own pages (/chinese, /workouts, /finance and their tables) stay available for
 browsing and editing raw rows (listed on Settings); these pages are the interface for everything else.
 Pages can be renamed, hidden and locked with a password on Settings (settings.json).
-Colours are Catppuccin Mocha on my own background (theme()); the font is the desktop's monospace.
+Colours are Catppuccin Mocha on my own background (theme()), or a palette file's (palette()); the font is the desktop's monospace.
 """
 
 import asyncio
@@ -102,15 +102,37 @@ def startup(datasette):
 # Catppuccin Mocha (https://catppuccin.com/palette)
 MOCHA = {
     "red": "#f38ba8", "peach": "#fab387", "yellow": "#f9e2af", "green": "#a6e3a1", "teal": "#94e2d5",
-    "blue": "#89b4fa", "lavender": "#b4befe", "mauve": "#cba6f7",
+    "blue": "#89b4fa", "lavender": "#b4befe", "mauve": "#cba6f7", "pink": "#f5c2e7",
     "text": "#cdd6f4", "subtext0": "#a6adc8", "overlay2": "#9399b2", "overlay0": "#6c7086",
     "surface2": "#585b70", "surface1": "#45475a", "surface0": "#313244",
     "base": "#1e1e2e", "mantle": "#181825", "crust": "#11111b",
 }
 
 
+# A palette file overrides any of the colours above by name, e.g. {"base": "#14110f", "mauve": "#c4363f"}.
+# The desktop's theme switcher writes it (skyyapptheme) and deletes it again for the usual Mocha look.
+# Read on every page, so a reload shows a new palette without a restart.
+PALETTE_FILE = Path(os.environ.get("SKYYDB_PALETTE", "~/.config/skyydb/palette.json")).expanduser()
+_PALETTE = {}
+
+
+def palette():
+    try:
+        stamp = PALETTE_FILE.stat().st_mtime
+    except OSError:
+        return MOCHA
+    if _PALETTE.get("stamp") != stamp:
+        try:
+            given = json.loads(PALETTE_FILE.read_text())
+        except (OSError, ValueError):
+            given = {}
+        ok = {k: v for k, v in given.items() if k in MOCHA and isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v)}
+        _PALETTE.update(stamp=stamp, colours={**MOCHA, **ok})
+    return _PALETTE["colours"]
+
+
 def theme():
-    m = MOCHA
+    m = palette()
     return {
         "mode": "dark",
         "vars": {
@@ -172,10 +194,12 @@ _LOGO = {}
 def _logo_uri():
     """The top-bar logo as a data: URI, rebuilt only when the file changes. Inlined in the page, it is
     there from the first paint, so it no longer flashes away while the browser refetches it on every page."""
-    f = ROOT / "static" / "logo-small.png"
+    f = PALETTE_FILE.with_name("logo.png")  # a theme's own logo, next to its palette file
+    if not f.is_file():
+        f = ROOT / "static" / "logo-small.png"
     stamp = f.stat().st_mtime
-    if _LOGO.get("stamp") != stamp:
-        _LOGO.update(stamp=stamp, uri="data:image/png;base64," + base64.b64encode(f.read_bytes()).decode())
+    if _LOGO.get("stamp") != (f, stamp):
+        _LOGO.update(stamp=(f, stamp), uri="data:image/png;base64," + base64.b64encode(f.read_bytes()).decode())
     return _LOGO["uri"]
 
 
@@ -192,7 +216,7 @@ PAGES = {
     "finance": dict(name="Finance", url="/finance", paths=("/finance",), dbs=("finance",)),
     "quotes": dict(name="Quotes", url="/quotes", paths=("/quotes",), dbs=("quotes",)),
     "thoughts": dict(name="Thoughts", url="/thoughts", paths=("/thoughts",), dbs=("thoughts",)),
-    "work": dict(name="Work", url="/work", paths=("/work",), dbs=("work", "elearn")),
+    "work": dict(name="eLearn", url="/work", paths=("/work",), dbs=("work", "elearn")),
 }
 # Home's widgets, in the order they appear, and the page each one belongs to
 WIDGETS = {
@@ -201,7 +225,7 @@ WIDGETS = {
     "chinese": dict(name="Today's words", page="chinese"),
     "workouts": dict(name="Streaks and today's plan", page="workouts"),
     "finance": dict(name="Today's budget", page="finance"),
-    "work": dict(name="Urgent and high-priority tasks", page="work"),
+    "work": dict(name="Uni tasks from Todoist", page="work"),
 }
 DEFAULT_SETTINGS = {"names": {}, "icons": {}, "order": [], "hidden": [], "locked": [], "widgets_off": [], "password": "", "unlock_minutes": 10}
 
@@ -228,6 +252,14 @@ PAGE_ICONS = ("pi:cloud-lightning", "home", "translate", "book", "book-bookmark"
               "headphones", "shop", "sparkles", "pi:barbell", "pi:sneaker", "pi:flex")
 PAGE_ICONS = tuple(i for i in PAGE_ICONS if i in PX or i in PIXICONS)
 PLAN_ICONS = tuple(i for i in PLAN_ICONS if i in PX or i in PIXICONS)
+
+
+PIXICON_SHADES = (0.62, 0.32)  # opacity of the extra layers of an icon: its mid tone, then its dark tone
+
+
+def pixicon_size(name):
+    """11 (31 hex digits per bitmap) or 22 (121 digits: a finer icon drawn in the same box)"""
+    return 22 if len(PIXICONS[name][1]) > 40 else 11
 
 
 def pixicon_svg(name, fill=True):
@@ -261,14 +293,6 @@ def icon_ok(name):
 def px(name, cls=""):
     """A pixel icon by name (nothing when there's no such icon)"""
     if name in PIXICONS:
-PIXICON_SHADES = (0.62, 0.32)  # opacity of the extra layers of an icon: its mid tone, then its dark tone
-
-
-def pixicon_size(name):
-    """11 (31 hex digits per bitmap) or 22 (121 digits: a finer icon drawn in the same box)"""
-    return 22 if len(PIXICONS[name][1]) > 40 else 11
-
-
         return Markup(f'<svg class="px pxi{" " + cls if cls else ""}" viewBox="0 0 {pixicon_size(name)} {pixicon_size(name)}" '
                       f'shape-rendering="crispEdges" aria-hidden="true">{pixicon_svg(name)}</svg>')
     if name not in PX:
@@ -516,8 +540,8 @@ def prepare_jinja2_environment(env):
     env.filters["pace"] = pace
     env.filters["duration"] = duration
     env.filters["ordinal_suffix"] = lambda n: "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
-    env.filters["name_color"] = lambda name: UNI_COLOURS[int(hashlib.md5(str(name).encode()).hexdigest(), 16) % len(UNI_COLOURS)] if name else "var(--muted)"
-    env.filters["course_color"] = lambda cid: UNI_COLOURS[(int(cid or 0) - 1) % len(UNI_COLOURS)] if cid else "var(--muted)"
+    env.filters["name_color"] = lambda name: uni_colours()[int(hashlib.md5(str(name).encode()).hexdigest(), 16) % len(UNI_COLOURS)] if name else "var(--muted)"
+    env.filters["course_color"] = lambda cid: uni_colours()[(int(cid or 0) - 1) % len(UNI_COLOURS)] if cid else "var(--muted)"
     env.filters["short_due"] = short_due
     env.filters["num"] = num
     env.filters["plain"] = plain
@@ -792,6 +816,128 @@ def weeks_back(n):
     return [(monday - timedelta(weeks=k)).isoformat() for k in range(n - 1, -1, -1)]
 
 
+# --- Todoist: the open tasks of the "uni" project, for Home -------------------------------------
+# The token is a personal API token (Todoist > Settings > Integrations > Developer). eLearn's Settings tab writes it to
+# ~/.config/skyydb/todoist (mode 600, never into this folder); $TODOIST_API_TOKEN works too. Home asks Todoist when it opens,
+# at most every two minutes, and shows the last answer when Todoist can't be reached.
+
+TODOIST_API = "https://api.todoist.com/api/v1"
+TODOIST_WEB = "https://app.todoist.com/app"
+TODOIST_FILE = Path.home() / ".config" / "skyydb" / "todoist"
+TODOIST_PROJECT = "uni"
+_TODOIST = dict(at=0.0, tasks=None, url=TODOIST_WEB, error="")
+
+
+def todoist_token():
+    try:
+        saved = TODOIST_FILE.read_text().strip()
+    except OSError:
+        saved = ""
+    return saved or os.environ.get("TODOIST_API_TOKEN", "").strip()
+
+
+def _todoist_all(token, path, params=None):
+    """Every result of a Todoist list call (it pages by cursor)"""
+    out, cursor = [], ""
+    for _ in range(10):
+        query = urlencode({**(params or {}), "limit": 200, **({"cursor": cursor} if cursor else {})})
+        request = urllib.request.Request(f"{TODOIST_API}{path}?{query}", headers={"Authorization": f"Bearer {token}", "User-Agent": "skyydb"})
+        with urllib.request.urlopen(request, timeout=8) as response:
+            data = json.load(response)
+        out += data["results"] if isinstance(data, dict) else data
+        cursor = data.get("next_cursor") if isinstance(data, dict) else ""
+        if not cursor:
+            break
+    return out
+
+
+def todoist_task(t):
+    """A Todoist task as Home shows it. Todoist's priority 4 is the urgent one; here 1 is (like the CSS)."""
+    due, due_time = ((t.get("due") or {}).get("date") or ""), ""
+    if "T" in due:
+        try:
+            moment = datetime.fromisoformat(due.replace("Z", "+00:00"))
+            moment = moment.astimezone() if moment.tzinfo else moment
+            due, due_time = moment.date().isoformat(), moment.strftime("%H:%M")
+        except ValueError:
+            pass
+    due = due[:10]
+    try:
+        days_left = (date.fromisoformat(due) - date.today()).days if due else None
+    except ValueError:
+        due, days_left = "", None
+    return dict(id=t["id"], title=t.get("content", ""), priority=5 - int(t.get("priority") or 1), due=due or None,
+                due_time=due_time, days_left=days_left, url=f"{TODOIST_WEB}/task/{t['id']}")
+
+
+def fetch_todoist_uni(token):
+    """(open tasks of the uni project and its sub-projects, the project's web address)"""
+    projects = _todoist_all(token, "/projects")
+    uni = next((p for p in projects if p["name"].strip().lower() == TODOIST_PROJECT), None)
+    if not uni:
+        raise LookupError(f'There is no Todoist project called "{TODOIST_PROJECT}".')
+    ids, grew = {uni["id"]}, True
+    while grew:
+        grew = False
+        for p in projects:
+            if p.get("parent_id") in ids and p["id"] not in ids:
+                ids.add(p["id"])
+                grew = True
+    tasks = [todoist_task(t) for pid in sorted(ids) for t in _todoist_all(token, "/tasks", {"project_id": pid})]
+    return tasks, f"{TODOIST_WEB}/project/{uni['id']}"
+
+
+def todoist_problem(e):
+    if isinstance(e, urllib.error.HTTPError):
+        return "Todoist didn't accept the token." if e.code in (401, 403) else f"Todoist answered with an error ({e.code})."
+    if isinstance(e, LookupError):
+        return str(e)
+    return "Couldn't reach Todoist."
+
+
+async def todoist_uni():
+    """{state: ok | no-token | error, tasks, url, error}: the cached answer, asked again after two minutes (half a minute after a failure)"""
+    token = todoist_token()
+    if not token:
+        return dict(state="no-token", tasks=[], url=TODOIST_WEB, error="")
+    wait = 30 if _TODOIST["error"] else 120
+    if _TODOIST["tasks"] is None or time.time() - _TODOIST["at"] > wait:
+        try:
+            _TODOIST["tasks"], _TODOIST["url"] = await asyncio.to_thread(fetch_todoist_uni, token)
+            _TODOIST["error"] = ""
+        except (urllib.error.URLError, TimeoutError, LookupError, KeyError, ValueError) as e:
+            _TODOIST["error"] = todoist_problem(e)
+        _TODOIST["at"] = time.time()
+    return dict(state="error" if _TODOIST["error"] else "ok", tasks=_TODOIST["tasks"] or [], url=_TODOIST["url"], error=_TODOIST["error"])
+
+
+async def todoist_save(request, datasette):
+    """Save the Todoist token after trying it (an empty one forgets it)"""
+    if request.method != "POST":
+        return back("/work", view="settings")
+    token = (await request.post_vars()).get("token", "").strip()
+    _TODOIST.update(at=0.0, tasks=None, error="")
+    if not token:
+        TODOIST_FILE.unlink(missing_ok=True)
+        return back("/work", view="settings", msg="Forgot the Todoist token.")
+    if any(c in token for c in "\r\n \t"):
+        return back("/work", view="settings", error="A token has no spaces or line breaks.")
+    note = ""
+    try:
+        await asyncio.to_thread(fetch_todoist_uni, token)
+    except LookupError as e:
+        note = f" {e}"
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+        return back("/work", view="settings", error=todoist_problem(e) + " It wasn't saved.")
+    TODOIST_FILE.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(TODOIST_FILE.parent, 0o700)
+    tmp = TODOIST_FILE.with_name(".todoist.tmp")
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write(token + "\n")
+    os.replace(tmp, TODOIST_FILE)
+    return back("/work", view="settings", msg="Saved the Todoist token." + note)
+
+
 # --- Home -----------------------------------------------------------------------
 
 async def home(request, datasette):
@@ -818,12 +964,12 @@ async def home(request, datasette):
     if show["finance"] and fi:
         ctx["fin"] = await day_summary(fi, date.today().isoformat(), await budget_lines(fi))
     if show["work"] and un:
-        uni_open = await rows(un, "SELECT * FROM task_list")
-        ctx["uni"] = dict(semester=await semester_week(un), open=len(uni_open),
-                          next=sorted((t for t in uni_open if t["priority"] <= 2), key=lambda t: (t["priority"], t["due"] is None, t["due"] or ""))[:8],
-                          overdue=sum(t["days_left"] is not None and t["days_left"] < 0 for t in uni_open),
-                          week=sum(t["days_left"] is not None and 0 <= t["days_left"] <= 7 for t in uni_open),
-                          top=sum(t["priority"] <= 2 for t in uni_open))
+        td = await todoist_uni()
+        tasks = td["tasks"]
+        ctx["uni"] = dict(semester=await semester_week(un), state=td["state"], error=td["error"], url=td["url"], open=len(tasks),
+                          next=sorted(tasks, key=lambda t: (t["due"] is None, t["due"] or "", t["priority"]))[:8],
+                          overdue=sum(t["days_left"] is not None and t["days_left"] < 0 for t in tasks),
+                          week=sum(t["days_left"] is not None and 0 <= t["days_left"] <= 7 for t in tasks))
     if show["quote"]:
         ctx["quote"] = await quote_of_the_day(datasette)
     # A locked widget gets stand-ins shaped like its data, so its card keeps its size and nothing real is sent
@@ -849,7 +995,7 @@ def stand_in(ctx, locked):
         budget = ctx["fin"]["daily_total"].get("budget")
         ctx["fin"] = {"daily_total": dict(budget=1 if budget else 0, spent=0, left=1, pct=0, over=False)}
     if "work" in locked and "uni" in ctx:
-        ctx["uni"] = dict(semester=None, open=0, next=[], overdue=0, week=0, top=0)
+        ctx["uni"] = dict(semester=None, state="ok", error="", url=TODOIST_WEB, open=0, next=[], overdue=0, week=0)
     if "quotes" in locked and ctx.get("quote"):
         q = ctx["quote"]
         ctx["quote"] = dict(api=False, text=blank(q.get("text")), author=blank(", ".join(filter(None, [q.get("author"), q.get("source")]))))
@@ -3530,25 +3676,18 @@ async def zenquote_add(request, datasette):
 
 # --- Work: courses, deadlines, assignments, priorities --------------------------------
 
-UNI_COLOURS = ["#cba6f7", "#a6e3a1", "#89b4fa", "#fab387", "#f5c2e7", "#94e2d5"]  # Mocha: one per course
+UNI_COLOURS = ["mauve", "green", "blue", "peach", "pink", "teal"]  # one per course, from the palette
+
+
+def uni_colours():
+    p = palette()
+    return [p[name] for name in UNI_COLOURS]
 
 
 def short_due(iso):
     """6 Nov"""
     d = date.fromisoformat(iso)
     return f"{d.day} {d.strftime('%b')}"
-
-
-def uni_group(days_left):
-    if days_left is None:
-        return "No deadline"
-    if days_left < 0:
-        return "Overdue"
-    if days_left == 0:
-        return "Today"
-    if days_left <= 7:
-        return "This week"
-    return "Later"
 
 
 async def semester_week(db):
@@ -3571,102 +3710,23 @@ async def semester_week(db):
 async def uni(request, datasette):
     db = datasette.get_database("work")
     courses = await rows(db, "SELECT * FROM course_progress")
-    kinds = await rows(db, "SELECT * FROM kinds ORDER BY position, id")
-    priorities = await rows(db, "SELECT * FROM priorities ORDER BY level")
-    view = {"settings": "courses"}.get(request.args.get("view"), request.args.get("view"))  # the Settings tab holds the courses
+    view = {"settings": "courses", "announcements": "subjects"}.get(request.args.get("view"), request.args.get("view"))  # the Settings tab holds the courses
     # eLearn and Outlook have two tabs: Courses (view "subjects": "courses" is the Settings tab) and Faculty (faculty / career pages)
-    view = {"announcements": "subjects"}.get(view, view)
-    view = view if view in ("courses", "add") + (("subjects", "faculty") if "elearn" in FEATURES else ()) else "tasks"
-    tasks = await rows(db, "SELECT * FROM task_list")
-    ctx = dict(page="work", week=await semester_week(db), view=view, courses=courses, kinds=kinds, priorities=priorities, n_tasks=len(tasks))
+    tabs = ("subjects", "faculty") if "elearn" in FEATURES else ()
+    view = view if view in ("courses",) + tabs else (tabs[0] if tabs else "courses")
+    ctx = dict(page="work", week=await semester_week(db), view=view, courses=courses)
     if view in ("subjects", "faculty"):
         ctx.update(await announcements_context(datasette, request, view))
-    if view == "courses" and "elearn" in FEATURES:
-        creds = elearn_credentials()
-        ctx["elearn_login"] = dict(user=creds.get("ELEARN_USER", ""), saved=bool(creds.get("ELEARN_PASS")), ready=ANNOUNCEMENTS_PYTHON.exists())
-    editing = await one(db, "SELECT * FROM tasks WHERE id = ?", [request.args.get("edit", "")]) if request.args.get("edit", "").isdigit() else {}
-    if editing:
-        ctx.update(view="add", task=editing)
-    elif view == "add":
-        ctx["task"] = dict(course_id=int(request.args["course"]) if request.args.get("course", "").isdigit() else None)
-    elif view == "tasks":
-        pick = request.args.get("course", "")
-        if pick.isdigit():
-            keep = {r["id"] for r in await rows(db, "SELECT id FROM tasks WHERE course_id = ?", [int(pick)])}
-            tasks = [t for t in tasks if t["id"] in keep]
-            ctx["pick"] = int(pick) if any(c["id"] == int(pick) for c in courses) else None
-        groups = {}
-        for t in tasks:
-            groups.setdefault(uni_group(t["days_left"]), []).append(t)
-        ctx["done"] = await rows(db, "SELECT * FROM done_list" + (" WHERE course_id = ?" if ctx.get("pick") else ""), [ctx["pick"]] if ctx.get("pick") else [])
-        ctx["groups"] = [(g, groups[g]) for g in ("Overdue", "Today", "This week", "Later", "No deadline") if g in groups]
-        ctx["tiles"] = dict(
-            overdue=len(groups.get("Overdue", [])),
-            week=len(groups.get("Today", [])) + len(groups.get("This week", [])),
-            top=sum(t["priority"] <= 2 for t in tasks),
-            total=len(tasks))
+    if view == "courses":
+        ctx["todoist"] = dict(saved=TODOIST_FILE.exists(), env=bool(os.environ.get("TODOIST_API_TOKEN")))
+        if "elearn" in FEATURES:
+            creds = elearn_credentials()
+            ctx["elearn_login"] = dict(user=creds.get("ELEARN_USER", ""), saved=bool(creds.get("ELEARN_PASS")), ready=ANNOUNCEMENTS_PYTHON.exists())
     return await render(datasette, request, "app_work.html", **ctx)
 
 
-def _uni_number(text):
-    try:
-        return float(text) if text.strip() else None
-    except ValueError:
-        return None
-
-
-async def uni_save(request, datasette):
-    """Add a task, or change one (id given)"""
-    form = {k: v[0].strip() for k, v in parse_qs((await request.post_body()).decode(), keep_blank_values=True).items()}
-    task_id = form.get("id", "")
-    if not form.get("title"):
-        return back("/work", view="add", error="A task needs a title.")
-    due = form.get("due", "")
-    try:
-        if due:
-            date.fromisoformat(due)
-    except ValueError:
-        return back("/work", view="add", error="That deadline isn't a date.")
-    values = dict(
-        title=form["title"],
-        course_id=int(form["course_id"]) if form.get("course_id", "").isdigit() else None,
-        kind_id=int(form["kind_id"]) if form.get("kind_id", "").isdigit() else None,
-        due=due or None,
-        due_time=form.get("due_time", "") if due else "",
-        priority=int(form["priority"]) if form.get("priority", "") in ("1", "2", "3", "4", "5") else 3,
-        weight=_uni_number(form.get("weight", "")),
-        notes=form.get("notes", ""))
-
-    def write(conn):
-        if task_id:
-            return conn.execute(f"UPDATE tasks SET {', '.join(f'{c} = :{c}' for c in values)} WHERE id = :id",
-                                {**values, "id": task_id}).rowcount
-        conn.execute(f"INSERT INTO tasks ({', '.join(values)}) VALUES ({', '.join(':' + c for c in values)})", values)
-        return 1
-
-    if not await datasette.get_database("work").execute_write_fn(write):
-        return back("/work", error="That task isn't there any more.")
-    return back("/work", msg=("Saved " if task_id else "Added ") + f"{values['title']}.")
-
-
-async def uni_delete(request, datasette):
-    """Finish a task (action done), bring it back (undo), or delete it for good"""
-    form = await request.post_vars()
-    db, task_id, action = datasette.get_database("work"), form.get("id"), form.get("action", "delete")
-    if action == "done":
-        await db.execute_write("UPDATE tasks SET done_on = date('now', 'localtime') WHERE id = ?", [task_id])
-        msg = "Moved it to Done."
-    elif action == "undo":
-        await db.execute_write("UPDATE tasks SET done_on = NULL WHERE id = ?", [task_id])
-        msg = "Back on the list."
-    else:
-        await db.execute_write("DELETE FROM tasks WHERE id = ?", [task_id])
-        msg = "Removed the task."
-    return back("/work", msg=msg, course=form.get("course"))
-
-
 async def uni_course(request, datasette):
-    """Make, change or delete a course (its tasks stay, without a course)"""
+    """Make, change or delete a course"""
     form = await request.post_vars()
     action, cid = form.get("action"), form.get("id")
     code, name, term = (form.get("code") or "").strip(), (form.get("name") or "").strip(), (form.get("term") or "").strip()
@@ -3692,7 +3752,7 @@ async def uni_course(request, datasette):
         msg = f"Saved {name}."
     else:
         await db.execute_write("DELETE FROM courses WHERE id = ?", [cid])
-        msg = "Deleted the course; its tasks stay."
+        msg = "Deleted the course."
     return back("/work", view="settings", msg=msg)
 
 
@@ -4346,7 +4406,7 @@ async def lock(request, datasette):
 async def datasette_css(request, datasette):
     """static/datasette.css, after the colour variables it uses: every Mocha colour by name
     and the app's own names for them (--bg, --surface, --accent, ...)"""
-    colours = {**MOCHA, **theme()["vars"]}
+    colours = {**palette(), **theme()["vars"]}
     css = ":root {\n" + "".join(f"  --{k}: {v};\n" for k, v in colours.items()) + "}\n"
     css += (ROOT / "static" / "datasette.css").read_text()
     return Response(css, content_type="text/css; charset=utf-8", headers={"cache-control": "no-store"})
@@ -4411,9 +4471,8 @@ ROUTES = {
     ],
     "work": [
         (r"^/work$", uni),
-        (r"^/work/save$", uni_save),
-        (r"^/work/delete$", uni_delete),
         (r"^/work/course$", uni_course),
+        (r"^/work/todoist$", todoist_save),
     ],
     "elearn": [
         (r"^/work/announcements$", announcements),
