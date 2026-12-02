@@ -7,7 +7,7 @@ Choose what you like, leave what you dont 😛 also p.s. lowkey vibecoded but st
 ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook email, and strava. Api connection with wise and ibkr for investments. ZenQuotes api for cool quotes and stuff. And it talks to Obsidian: jot expenses in your daily notes, and your workout plans get copied into a note.
 
 <div align="center">
-  <h4>Built with ❤️ by <b>l4n1skyy (and mr. claude)</b></h4>
+  <h4>Built with ❤️ by <b>l4n1skyy</b></h4>
 </div>
 
 ## Table of contents
