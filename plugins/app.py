@@ -212,40 +212,46 @@ PX = {name: chr(int(code, 16)) for name, code in
       json.loads((ROOT / "static" / "fonts" / "hackernoon" / "icons.json").read_text()).items()}
 PIXICONS = {"pi:" + name: bits for source in ("icons.json", "extra.json")
             for name, bits in json.loads((ROOT / "static" / "fonts" / "pixicons" / source).read_text()).items()}
-# The ones offered for pages and workout plans (any name works, "-solid" HackerNoon ones too)
-FITNESS_ICONS = ("pi:sneaker", "pi:shoe", "pi:barbell", "pi:dumbbell", "pi:rock", "pi:leg", "pi:flex", "pi:foot",
-                 "pi:bicycle", "pi:stationary-bike", "pi:mountains", "pi:stopwatch", "pi:medal", "pi:trophy", "pi:heart",
-                 "pi:fire", "pi:lightning")
+# The sports icons the workout-plan picker offers (and nothing else; page icons below are free to roam)
+PLAN_ICONS = ("pi:sneaker", "pi:shoe", "pi:barbell", "pi:dumbbell", "pi:flex", "seedlings",
+              "pi:basketball", "pi:baseball", "pi:bowling-ball", "pi:ping-pong", "pi:bicycle",
+              "pi:person-running", "pi:walk", "pi:person-biking", "pi:stationary-bike", "pi:stopwatch",
+              "pi:tennis-racket", "pi:shuttlecock", "pi:ping-pong-racket", "pi:hand", "pi:kayak", "pi:goggles",
+              "pi:wave", "pi:rock", "pi:mountains", "pi:leg", "pi:foot", "pi:stairs", "pi:lungs", "pi:pulse",
+              "pi:water-bottle-sport", "pi:whistle", "pi:medal", "pi:trophy", "pi:target", "pi:golf-hole",
+              "pi:hockey-puck", "pi:ice-skate", "pi:olympic-rings", "pi:kettlebell", "pi:boxing-glove", "pi:tennis-ball",
+              "pi:volleyball-player", "pi:yoga", "pi:calisthenics", "pi:arm", "pi:torso", "pi:back", "pi:legs", "pi:exercise-ball", "pi:weightlifter", "pi:dancer")
 PAGE_ICONS = ("pi:cloud-lightning", "home", "translate", "book", "book-bookmark", "notebook", "bolt", "heart", "fire",
               "trophy", "finance", "wallet", "coins", "coin", "dollar", "bank", "chart-line", "trending", "quote-left",
               "comment-quote", "lightbulb", "briefcase", "graduation-cap", "calendar-alt", "clock", "check-circle", "star",
               "moon", "sun", "seedlings", "music", "gaming", "crown", "flag", "pen", "robot", "globe", "laptop",
               "headphones", "shop", "sparkles", "pi:barbell", "pi:sneaker", "pi:flex")
-PLAN_ICONS = FITNESS_ICONS + (
-    "bolt-solid", "fire-solid", "heart-solid", "trophy-solid", "star-solid", "crown-solid", "flag-solid",
-    "sun-solid", "moon-solid", "seedlings-solid", "music-solid", "user-solid", "users-solid", "globe-solid",
-    "bolt", "fire", "heart", "trophy", "star", "crown", "flag", "flag-checkered", "sun", "moon", "seedlings",
-    "sparkles", "music", "headphones", "clock", "check-circle", "octagon-check", "user", "users", "plane",
-    "location-pin", "gaming", "hockey-mask", "shapes", "lightbulb", "glasses", "life-hacking", "medical-house")
 PAGE_ICONS = tuple(i for i in PAGE_ICONS if i in PX or i in PIXICONS)
 PLAN_ICONS = tuple(i for i in PLAN_ICONS if i in PX or i in PIXICONS)
 
 
 def pixicon_svg(name, fill=True):
-    """A Pixicon as SVG: each row's runs of set pixels as rectangles, in the text's colour"""
-    bits = bin(int(PIXICONS[name][1 if fill else 0], 16))[2:].zfill(124)
-    runs = []
-    for y in range(11):
-        row, x = bits[y * 11:(y + 1) * 11], 0
-        while x < 11:
-            if row[x] == "1":
-                start = x
-                while x < 11 and row[x] == "1":
+    """A Pixicon as SVG: each row's runs of set pixels as rectangles, in the text's colour. An icon may add
+    layers after [regular, fill]: a mid-tone and a dark-tone bitmap, drawn fainter (still one colour)."""
+    entry, size = PIXICONS[name], pixicon_size(name)
+    layers = [(entry[1 if fill else 0], None)] + list(zip(entry[2:], PIXICON_SHADES))
+    paths = []
+    for hexbits, opacity in layers:
+        bits = bin(int(hexbits, 16))[2:].zfill(len(hexbits) * 4)
+        runs = []
+        for y in range(size):
+            row, x = bits[y * size:(y + 1) * size], 0
+            while x < size:
+                if row[x] == "1":
+                    start = x
+                    while x < size and row[x] == "1":
+                        x += 1
+                    runs.append(f"M{start} {y}h{x - start}v1h-{x - start}z")
+                else:
                     x += 1
-                runs.append(f"M{start} {y}h{x - start}v1h-{x - start}z")
-            else:
-                x += 1
-    return f'<path d="{"".join(runs)}" fill="currentColor"/>'
+        shade = f' fill-opacity="{opacity}"' if opacity else ""
+        paths.append(f'<path d="{"".join(runs)}" fill="currentColor"{shade}/>')
+    return "".join(paths)
 
 
 def icon_ok(name):
@@ -255,8 +261,16 @@ def icon_ok(name):
 def px(name, cls=""):
     """A pixel icon by name (nothing when there's no such icon)"""
     if name in PIXICONS:
-        return Markup(f'<svg class="px pxi{" " + cls if cls else ""}" viewBox="0 0 11 11" shape-rendering="crispEdges" '
-                      f'aria-hidden="true">{pixicon_svg(name)}</svg>')
+PIXICON_SHADES = (0.62, 0.32)  # opacity of the extra layers of an icon: its mid tone, then its dark tone
+
+
+def pixicon_size(name):
+    """11 (31 hex digits per bitmap) or 22 (121 digits: a finer icon drawn in the same box)"""
+    return 22 if len(PIXICONS[name][1]) > 40 else 11
+
+
+        return Markup(f'<svg class="px pxi{" " + cls if cls else ""}" viewBox="0 0 {pixicon_size(name)} {pixicon_size(name)}" '
+                      f'shape-rendering="crispEdges" aria-hidden="true">{pixicon_svg(name)}</svg>')
     if name not in PX:
         return Markup("")
     return Markup(f'<i class="px{" " + cls if cls else ""}" aria-hidden="true">{escape(PX[name])}</i>')

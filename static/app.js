@@ -169,7 +169,7 @@ function initPage() {
     const field = $("input[type=hidden]", picker), grid = $(".icon-grid", picker), summary = $("summary", picker);
     picker.addEventListener("toggle", async () => {
       if (!picker.open || grid.childElementCount) return;
-      grid.innerHTML = await iconChoices(picker.dataset.suggested.split(" ").filter(Boolean), field.value);
+      grid.innerHTML = await iconChoices(picker.dataset.suggested.split(" ").filter(Boolean), field.value, "only" in picker.dataset);
       const search = $("input[type=search]", grid);
       search.focus();
       search.addEventListener("input", () => {
@@ -761,33 +761,39 @@ const loadIcons = () => (iconData ??= Promise.all([
   "/static/fonts/pixicons/icons.json", "/static/fonts/pixicons/extra.json", "/static/fonts/hackernoon/icons.json",
 ].map((u) => fetch(u).then((r) => r.json()))).then(([pixicons, extra, hackernoon]) => ({ pixicons: { ...pixicons, ...extra }, hackernoon })));
 
-// A Pixicon's 121 bits (11 rows, top left first) as an SVG path, one rectangle per run of set pixels
-function pixiconSvg(hex) {
-  const bits = BigInt("0x" + hex).toString(2).padStart(hex.length * 4, "0");
-  let d = "";
-  for (let y = 0; y < 11; y++) {
-    for (let x = 0; x < 11; ) {
-      if (bits[y * 11 + x] !== "1") { x++; continue; }
-      const s = x;
-      while (x < 11 && bits[y * 11 + x] === "1") x++;
-      d += `M${s} ${y}h${x - s}v1h-${x - s}z`;
+// A Pixicon as SVG: its bitmap's set pixels (11 rows of 11, top left first; or 22 of 22 for a finer icon)
+// as one rectangle per run. Extra bitmaps after [regular, fill] are its mid and dark tones, drawn fainter.
+function pixiconSvg(entry) {
+  const size = entry[1].length > 40 ? 22 : 11, shades = [null, 0.62, 0.32];
+  const paths = [entry[1], ...entry.slice(2)].map((hex, k) => {
+    const bits = BigInt("0x" + hex).toString(2).padStart(hex.length * 4, "0");
+    let d = "";
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; ) {
+        if (bits[y * size + x] !== "1") { x++; continue; }
+        const s = x;
+        while (x < size && bits[y * size + x] === "1") x++;
+        d += `M${s} ${y}h${x - s}v1h-${x - s}z`;
+      }
     }
-  }
-  return `<svg class="px pxi" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
+    return `<path d="${d}" fill="currentColor"${shades[k] ? ` fill-opacity="${shades[k]}"` : ""}/>`;
+  }).join("");
+  return `<svg class="px pxi" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" aria-hidden="true">${paths}</svg>`;
 }
 
-async function iconChoices(suggested, current) {
+async function iconChoices(suggested, current, only = false) {
   const { pixicons, hackernoon } = await loadIcons();
   const draw = (name) => name.startsWith("pi:")
-    ? (pixicons[name.slice(3)] ? pixiconSvg(pixicons[name.slice(3)][1]) : "")
+    ? (pixicons[name.slice(3)] ? pixiconSvg(pixicons[name.slice(3)]) : "")
     : (hackernoon[name] ? `<i class="px" aria-hidden="true">&#x${hackernoon[name]};</i>` : "");
   const button = (name) => `<button type="button" class="icon-choice" data-icon="${name}" title="${name.replace(/^pi:/, "")}" aria-pressed="${name === current}">${draw(name)}</button>`;
   const group = (title, names) => names.length ? `<p class="icon-group">${title} <span class="muted">${names.length}</span></p>` + names.map(button).join("") : "";
-  return `<input type="search" placeholder="Search ${Object.keys(pixicons).length + Object.keys(hackernoon).length} icons" aria-label="Search icons">`
+  const total = only ? suggested.length : Object.keys(pixicons).length + Object.keys(hackernoon).length;
+  return `<input type="search" placeholder="Search ${total} icons" aria-label="Search icons">`
     + `<button type="button" class="icon-choice icon-clear" data-icon="" aria-pressed="${!current}">none</button>`
-    + group("Suggested", suggested)
-    + group("Pixicons", Object.keys(pixicons).sort().map((n) => "pi:" + n))
-    + group("HackerNoon", Object.keys(hackernoon).sort());
+    + group(only ? "Sports" : "Suggested", suggested)
+    + (only ? "" : group("Pixicons", Object.keys(pixicons).sort().map((n) => "pi:" + n))
+      + group("HackerNoon", Object.keys(hackernoon).sort()));
 }
 
 // An open icon picker closes when you click anywhere else

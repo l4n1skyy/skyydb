@@ -131,7 +131,7 @@
   <div class="form-grid">
     <div class="name-with-icon">
       <label>Name <input name="name" value="{{ edit.name }}" required placeholder="Push day"></label>
-      <div class="icon-field"><span class="field-label">Icon</span>{{ icon_picker("icon", edit.icon, plan_icons, "Plan icon") }}</div>
+      <div class="icon-field"><span class="field-label">Icon</span>{{ icon_picker("icon", edit.icon, plan_icons, "Plan icon", only=True) }}</div>
     </div>
     <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Warm up first, rest 2 min between sets, ...">{{ edit.notes }}</textarea></label>
   </div>
