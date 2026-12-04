@@ -25,7 +25,7 @@ TEMPLATE = r"""// ==UserScript==
 // ==/UserScript==
 (() => {
   const USER = __USER__, PASS = __PASS__, DRY = __DRY__;
-  const KEY = "sunwayAutoLoginTries";
+  const KEY = "sunwayAutoLoginTimes";
   const visible = (el) => !!el && el.getClientRects().length > 0;
   const fill = (el, value) => {  // set it the way a keyboard would, so the page's own scripts notice
     el.focus();
@@ -43,9 +43,10 @@ TEMPLATE = r"""// ==UserScript==
       if (!user || !pass || !go) return false;
       const error = document.querySelector("#errorText");
       if (error && error.textContent.trim()) return true;    // it said no: don't try the same thing again
-      const tries = Number(sessionStorage.getItem(KEY) || 0);
-      if (tries >= 2) return true;                           // two goes at most in one tab
-      sessionStorage.setItem(KEY, String(tries + 1));
+      // two goes at most in two minutes: a loop stops, a later sign-in in the same tab still works
+      const recent = JSON.parse(sessionStorage.getItem(KEY) || "[]").filter((t) => Date.now() - t < 120000);
+      if (recent.length >= 2) return true;
+      sessionStorage.setItem(KEY, JSON.stringify([...recent, Date.now()]));
       fill(user, USER);
       fill(pass, PASS);
       if (!DRY) go.click();

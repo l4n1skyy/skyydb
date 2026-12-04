@@ -179,7 +179,7 @@ If the session cookie is still valid, step 1 lands straight on the stream and no
 password from the credentials file). Install **Violentmonkey** in Zen, then open `file:///home/<you>/.local/share/elearn/sunway-autologin.user.js`
 (or Violentmonkey's dashboard > **+** and paste it). From then on opening eLearn signs you in: it accepts the privacy
 dialog, picks **Sunway ID**, fills the ID form and presses Sign in. It gives up after a rejected password instead of
-retrying, and it stops at an MFA prompt. Run `make_userscript.py` again after changing the password.
+retrying, tries at most twice in two minutes in one tab, and stops at an MFA prompt. Run `make_userscript.py` again after changing the password.
 
 iZone only opens on the university wifi, so `probe_izone.py` (run once on campus) records what its login form looks
 like in `~/.local/share/elearn/izone-probe.json`; the script gets an iZone step from that.
