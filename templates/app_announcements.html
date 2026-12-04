@@ -74,6 +74,9 @@ const wait = setInterval(() => fetch('/work/announcements/status').then(r => r.j
 </script>{% endif %}
 
 <script>
+// The "Refreshing…" banner comes from ?msg= in the address: take it out, so the reload after a refresh doesn't show it again
+const address = new URL(location.href);
+if (address.searchParams.has('msg')) { address.searchParams.delete('msg'); history.replaceState(null, '', address); }
 // Each list shows its newest {{ first }} (see .an-list in app.css); its button shows the rest, still in date order
 document.querySelectorAll('.an-show-all').forEach(b => b.addEventListener('click', () => {
   b.previousElementSibling.classList.add('all');
