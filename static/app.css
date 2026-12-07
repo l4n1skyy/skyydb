@@ -224,6 +224,15 @@ a.tile:hover { border-color: var(--axis); }
   text-decoration: none;
 }
 .tab-group a:hover { color: var(--text); }
+/* A faint number in each page tab's corner: the Ctrl+Shift+number shortcut (counted in menu order) */
+.page-head .tabs { counter-reset: tabkey; }
+.page-head .tabs a { position: relative; counter-increment: tabkey; }
+.page-head .tabs a::after {
+  content: counter(tabkey);
+  position: absolute; top: 1px; right: 4px;
+  font-size: 0.6rem; line-height: 1; color: var(--muted); opacity: 0.45;
+  pointer-events: none; font-variant-numeric: tabular-nums;
+}
 .tab-group a[aria-current] { background: var(--surface-2); color: var(--text); }
 .count {
   font-size: 0.8rem;
@@ -1034,6 +1043,13 @@ main.loading { opacity: 0.45; }
 @keyframes unlock-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 .unlock-dialog h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 1.05rem; }
 .unlock-dialog h2 .lock-glyph { color: var(--accent); }
+.help-dialog { width: min(460px, calc(100vw - 32px)); }
+.help-keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0 0 12px; }
+.help-keys dt { color: var(--text); white-space: nowrap; }
+.help-keys dd { margin: 0; color: var(--muted); }
+.help-keys kbd {
+  font: inherit; padding: 0 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg);
+}
 .unlock-row { display: flex; gap: 8px; }
 .unlock-row input { flex: 1; min-width: 0; }
 .unlock-error { margin: 10px 0 0; color: var(--danger); font-size: 0.9rem; }

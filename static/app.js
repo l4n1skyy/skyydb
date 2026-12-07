@@ -886,6 +886,38 @@ document.addEventListener("contextmenu", (e) => {
   go(url.href);
 });
 
+// Ctrl+Shift+1, 2, 3... open the page's tabs in order (Finance: Log, Budget, Savings, Investments, Expenses, Settings)
+document.addEventListener("keydown", (e) => {
+  if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return;
+  const n = /^Digit([1-9])$/.exec(e.code)?.[1];
+  const tab = n && $$(".page-head .tabs a")[n - 1];
+  if (!tab) return;
+  e.preventDefault();
+  tab.click();
+});
+
+// [ and ] step through the top menu (Settings last); ? opens the list of keys. Not while typing in a field.
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented) return;
+  if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  const help = $("#help-dialog");
+  if (e.key === "?") {
+    if (!help || $$("dialog[open]").some((d) => d !== help)) return;
+    e.preventDefault();
+    if (help.open) help.close(); else help.showModal();
+    return;
+  }
+  if (e.key !== "[" && e.key !== "]") return;
+  if ($$("dialog[open]").length) return;
+  const pages = $$(".main-nav a:not(.locked), .settings-link");
+  if (pages.length < 2) return;
+  const at = pages.findIndex((a) => a.hasAttribute("aria-current"));
+  const step = e.key === "]" ? 1 : -1;
+  e.preventDefault();
+  const from = at < 0 ? (step > 0 ? -1 : 0) : at;  // on no menu page (Settings aside): ] goes to the first, [ to the last
+  pages[(from + step + pages.length) % pages.length].click();
+});
+
 // Start fetching a menu page as soon as the pointer is over its link
 document.addEventListener("pointerover", (e) => {
   const a = e.target.closest?.(".main-nav a");
