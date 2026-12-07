@@ -798,6 +798,11 @@ document.addEventListener("click", (e) => {
   for (const open of $$(".icon-picker[open]")) if (!open.contains(e.target)) open.open = false;
 });
 
+// The question mark in the top bar opens the list of keys, like pressing ?
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.(".help-link")) $("#help-dialog")?.showModal();
+});
+
 // A click on the dimmed page around a popup closes it
 document.addEventListener("click", (e) => {
   const dialog = e.target.matches?.("dialog.unlock-dialog") ? e.target : null;
@@ -881,9 +886,11 @@ document.addEventListener("contextmenu", (e) => {
   go(url.href);
 });
 
-// Ctrl+Shift+1, 2, 3... open the page's tabs in order (Finance: Log, Budget, Savings, Investments, Expenses, Settings)
+// Shift+1, 2, 3... open the page's tabs in order (Finance: Log, Budget, Savings, Investments, Expenses, Settings).
+// Not while typing in a field (Shift+1 types ! there) or with a popup open.
 document.addEventListener("keydown", (e) => {
-  if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return;
+  if (!e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented) return;
+  if (e.target.closest?.("input, textarea, select, [contenteditable]") || $$("dialog[open]").length) return;
   const n = /^Digit([1-9])$/.exec(e.code)?.[1];
   const tab = n && $$(".page-head .tabs a")[n - 1];
   if (!tab) return;
@@ -891,7 +898,111 @@ document.addEventListener("keydown", (e) => {
   tab.click();
 });
 
-// [ and ] step through the top menu (Settings last); ? opens the list of keys. Not while typing in a field.
+// Esc leaves the field you're typing in, so the keys below work again. In a popup it still just closes the popup.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;  // isComposing: Esc cancels the Chinese input
+  const field = e.target.closest?.("input, textarea, select, [contenteditable]");
+  if (field && !field.closest("dialog[open]")) field.blur();
+});
+
+// f puts a letter on everything you can click or type in (like Vimium); typing the letters does it.
+// Esc, a click or a scroll puts them away; Backspace takes a letter back.
+const HINT_KEYS = "sadfjklewcmpgh";  // home row first
+let hints = null;  // while they're up: { box, typed, list: [{ label, el, tag }] }
+
+// n labels, none of them the start of another
+function hintLabels(n) {
+  const all = [""];
+  let from = 0;
+  while (all.length - from < n || all.length === 1) {
+    const end = all[from++];
+    for (const key of HINT_KEYS) all.push(key + end);
+  }
+  return all.slice(from, from + n).sort().map((s) => [...s].reverse().join(""));
+}
+
+function hintTargets() {
+  const root = $$("dialog:modal").pop() || document;
+  const seen = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  const found = new Map();  // element -> where it is
+  for (let el of $$("a[href], button, input:not([type=hidden]), textarea, select, summary, .words.quiz .word", root)) {
+    if (el.matches(":disabled, .drag-handle")) continue;
+    if (el.matches("[type=checkbox], [type=radio]") && !seen(el)) el = el.labels[0] || el;  // drawn as its label
+    if (!seen(el)) continue;
+    const r = el.getClientRects()[0];
+    if (!r || !r.width || !r.height) continue;
+    const left = Math.max(r.left, 0), right = Math.min(r.right, innerWidth);
+    const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, innerHeight);
+    if (right <= left || bottom <= top) continue;  // off screen
+    const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+    if (!hit || !(el.contains(hit) || hit.closest("label")?.control === el)) continue;  // something is over it
+    found.set(el, { left, top });
+  }
+  return [...found];
+}
+
+function showHints() {
+  const targets = hintTargets();
+  if (!targets.length) return;
+  const box = document.createElement("div");
+  box.className = "hints";
+  box.popover = "manual";  // the top layer, so they show over popups too
+  document.body.append(box);
+  box.showPopover();
+  const labels = hintLabels(targets.length);
+  const list = targets.map(([el, at], i) => {
+    const tag = document.createElement("kbd");
+    tag.textContent = labels[i];
+    box.append(tag);
+    tag.style.left = `${Math.min(Math.max(at.left - 6, 0), innerWidth - tag.offsetWidth)}px`;
+    tag.style.top = `${Math.max(at.top - 8, 0)}px`;
+    return { label: labels[i], el, tag };
+  });
+  hints = { box, list, typed: "" };
+}
+
+function hideHints() {
+  hints?.box.remove();
+  hints = null;
+}
+
+function useHint(el) {
+  const typing = el.matches("textarea, select, input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=reset], [type=file])");
+  if (!typing) return el.click();
+  el.focus();
+  if (el.matches("select")) try { el.showPicker(); } catch {}  // open the list too, where the browser can
+}
+
+// Capture: while the letters are up they take the keys, so no other shortcut fires
+addEventListener("keydown", (e) => {
+  if (!hints || e.key === "Shift") return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return hideHints();  // the browser's own shortcuts still work
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const key = e.key.toLowerCase();
+  if (e.key === "Backspace") hints.typed = hints.typed.slice(0, -1);
+  else if (key.length === 1 && HINT_KEYS.includes(key)) hints.typed += key;
+  else return hideHints();
+  const { typed, list } = hints;
+  const match = list.find((h) => h.label === typed);
+  if (match) {
+    hideHints();
+    useHint(match.el);
+    return;
+  }
+  if (!list.some((h) => h.label.startsWith(typed))) return hideHints();
+  for (const h of list) {
+    h.tag.hidden = !h.label.startsWith(typed);
+    const done = document.createElement("i");
+    done.textContent = typed;
+    h.tag.replaceChildren(done, h.label.slice(typed.length));
+  }
+}, true);
+for (const event of ["mousedown", "scroll", "resize", "blur", "popstate"]) {
+  addEventListener(event, (e) => { if (event !== "blur" || e.target === window) hideHints(); }, true);
+}
+
+// [ and ] step through the top menu (Settings last); / goes to the page's first field; f shows the click letters; ? opens the list of keys. Not while typing in a field.
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented) return;
   if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
@@ -902,8 +1013,22 @@ document.addEventListener("keydown", (e) => {
     if (help.open) help.close(); else help.showModal();
     return;
   }
-  if (e.key !== "[" && e.key !== "]") return;
+  if (e.key === "f" && !e.repeat) {
+    e.preventDefault();
+    showHints();
+    return;
+  }
   if ($$("dialog[open]").length) return;
+  if (e.key === "/") {
+    const field = $$("main :is(input, textarea)").find((f) =>
+      !f.matches(":disabled, [readonly], [tabindex='-1'], [type=checkbox], [type=radio], [type=button], [type=submit], [type=file]")
+      && f.checkVisibility({ visibilityProperty: true }));  // not hidden ones, or those in a closed <details>
+    if (!field) return;
+    e.preventDefault();  // also stops the browser's quick find
+    field.focus();
+    return;
+  }
+  if (e.key !== "[" && e.key !== "]") return;
   const pages = $$(".main-nav a:not(.locked), .settings-link");
   if (pages.length < 2) return;
   const at = pages.findIndex((a) => a.hasAttribute("aria-current"));

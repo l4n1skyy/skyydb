@@ -45,6 +45,7 @@ html { background: var(--bg); scrollbar-gutter: stable; }
   })();
   </script>
   <div class="top-right">
+    <button type="button" class="top-link help-link" title="Keys (?)" aria-label="Keys" aria-haspopup="dialog"></button>
     {% if any_open %}<form method="post" action="/lock"><input type="hidden" name="next" value="{{ here }}"><button class="top-link lock-again" title="Lock the locked pages again">Lock</button></form>
     {% elif locked %}<a class="top-link unlock-link" href="/?unlock={{ here|urlencode }}" title="Type the password to open the locked pages">Unlock</a>{% endif %}
     <a class="top-link settings-link" href="/settings"{% if page == "settings" %} aria-current="page"{% endif %}>Settings</a>
@@ -56,18 +57,21 @@ html { background: var(--bg); scrollbar-gutter: stable; }
 {% block main %}{% endblock %}
 </main>
 <div id="tip" role="tooltip" hidden><b></b><span></span></div>
-{# The list of keys: ? opens it (app.js) #}
+{# The list of keys: ? or the question mark in the top bar opens it (app.js) #}
 <dialog class="unlock-dialog help-dialog" id="help-dialog" aria-labelledby="help-title">
   <h2 id="help-title">Keys</h2>
   <dl class="help-keys">
     <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>previous / next page in the top menu</dd>
-    <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>1</kbd>…<kbd>9</kbd></dt><dd>the page's tabs, in order (the faint numbers)</dd>
+    <dt><kbd>Shift</kbd> <kbd>1</kbd>…<kbd>9</kbd></dt><dd>the page's tabs, in order (the faint numbers)</dd>
     <dt>right-click</dt><dd>Workouts or Finance in the menu: its stats</dd>
     <dt><kbd>Tab</kbd> <kbd>Shift</kbd><kbd>Tab</kbd></dt><dd>move between fields and buttons</dd>
+    <dt><kbd>Esc</kbd></dt><dd>leave the field you're typing in</dd>
+    <dt><kbd>/</kbd></dt><dd>go to the page's first field</dd>
+    <dt><kbd>f</kbd></dt><dd>letters on everything clickable; type them to use it</dd>
     <dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd>log the workout set (Workouts)</dd>
     <dt><kbd>?</kbd></dt><dd>this list (<kbd>Esc</kbd> closes it)</dd>
   </dl>
-  <p class="muted small-print">The letter keys don't work while you're typing in a field.</p>
+  <p class="muted small-print">Apart from Esc, Tab and Ctrl Enter, the keys don't work while you're typing in a field.</p>
 </dialog>
 {% if lock_on %}
 {# The password popup: the Unlock button, a locked menu item and a locked Home card open it (app.js) #}
