@@ -57,8 +57,8 @@
   {% if entry.id %}<input type="hidden" name="id" value="{{ entry.id }}">{% endif %}
   {% for f in book.fields %}
   <label class="{{ 'wide' if f.kind == 'textarea' }}">{{ f.label }}
-    {% if f.kind == "textarea" %}<textarea name="{{ f.name }}" rows="{{ f.rows }}"{% if f.required %} required{% endif %}{% if loop.first and not entry.id %} autofocus{% endif %}>{{ entry[f.name] or "" }}</textarea>
-    {% else %}<input name="{{ f.name }}" value="{{ entry[f.name] or '' }}" placeholder="{{ f.placeholder or '' }}"{% if loop.first and not entry.id %} autofocus{% endif %}>{% endif %}
+    {% if f.kind == "textarea" %}<textarea name="{{ f.name }}" rows="{{ f.rows }}"{% if f.required %} required{% endif %}>{{ entry[f.name] or "" }}</textarea>
+    {% else %}<input name="{{ f.name }}" value="{{ entry[f.name] or '' }}" placeholder="{{ f.placeholder or '' }}">{% endif %}
   </label>
   {% endfor %}
   <fieldset class="wide tag-picker">

@@ -367,9 +367,6 @@ function initPage() {
     });
   }
 
-  // A field marked autofocus gets the cursor after a page swap too
-  $("main [autofocus]")?.focus();
-
   // Opened a locked page directly: the server sent Home with ?unlock=<that page>
   const wanted = new URLSearchParams(location.search).get("unlock");
   if (wanted !== null) {
@@ -577,8 +574,6 @@ function initPage() {
         if (!confirm("Delete this entry?")) e.preventDefault();
       });
     }
-    // After logging, the form is empty again and the cursor is ready for the next entry
-    if (new URLSearchParams(location.search).has("msg")) exercise.focus();
   }
 
   // --- Workout plans -------------------------------------------------------------------

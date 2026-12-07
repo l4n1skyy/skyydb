@@ -101,7 +101,7 @@
   <div class="side-col">
     <form class="panel log-form" method="post" action="/finance/expense" autocomplete="off">
       <h2>Add an expense</h2>
-      <label>Amount (RM) <input type="number" name="amount" id="amount" min="0.01" step="0.01" inputmode="decimal" value="{{ prefill.amount }}" required autofocus></label>
+      <label>Amount (RM) <input type="number" name="amount" id="amount" min="0.01" step="0.01" inputmode="decimal" value="{{ prefill.amount }}" required></label>
       <label>Category <input name="category" id="category" list="category-list" value="{{ prefill.category }}" required></label>
       {% if categories %}<div class="chips pick-chips">{% for c in categories %}<button type="button" class="chip" data-category="{{ c }}">{{ c }}</button>{% endfor %}</div>{% endif %}
       <label>Notes <input name="notes" value="{{ prefill.notes }}" placeholder="what it was"></label>
