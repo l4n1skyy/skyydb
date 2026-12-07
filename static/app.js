@@ -875,6 +875,17 @@ document.addEventListener("click", (e) => {
   go(url.href);
 });
 
+// Right-clicking Workouts or Finance in the menu opens its stats (Finance: the Expenses tab)
+document.addEventListener("contextmenu", (e) => {
+  const a = e.target.closest?.(".main-nav a");
+  if (!a || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;  // Shift+right-click keeps the browser's menu
+  const url = new URL(a.href, location.href);
+  if (!/^\/(workouts|finance)\/?$/i.test(url.pathname)) return;
+  e.preventDefault();
+  url.search = "?view=stats";
+  go(url.href);
+});
+
 // Start fetching a menu page as soon as the pointer is over its link
 document.addEventListener("pointerover", (e) => {
   const a = e.target.closest?.(".main-nav a");
