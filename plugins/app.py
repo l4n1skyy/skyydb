@@ -1,5 +1,5 @@
 """The day-to-day pages: home, HSK (Chinese) study lists, the workout log, finance, quotes,
-thoughts, work, and Settings.
+thoughts, work, the planner (Todoist and calendars), and Settings.
 
 Datasette's own pages (/chinese, /workouts, /finance and their tables) stay available for
 browsing and editing raw rows (listed on Settings); these pages are the interface for everything else.
@@ -26,7 +26,8 @@ from itertools import zip_longest
 from html import escape, unescape
 from math import ceil, cos, floor, log10, radians, sin
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlencode
+from urllib.parse import parse_qs, parse_qsl, quote, urlencode, urlsplit
+from zoneinfo import ZoneInfo
 
 from datasette import hookimpl
 from datasette.utils.asgi import Request, Response
@@ -43,7 +44,7 @@ _background = set()
 
 # Which features are installed: the words in the `features` file next to this folder's
 # README (written by `skyydb install`); without the file, all of them.
-ALL_FEATURES = ("chinese", "workouts", "finance", "work", "elearn", "quotes", "thoughts")
+ALL_FEATURES = ("chinese", "workouts", "finance", "work", "elearn", "quotes", "thoughts", "planner")
 
 
 def installed_features():
@@ -56,6 +57,9 @@ def installed_features():
 
 
 FEATURES = installed_features()
+
+# The public demo (api/index.py): made-up data, every change refused, nothing fetched
+DEMO = bool(os.environ.get("SKYYDB_DEMO"))
 
 
 # --- Spaced repetition sync ---------------------------------------------------
@@ -217,6 +221,7 @@ PAGES = {
     "quotes": dict(name="Quotes", url="/quotes", paths=("/quotes",), dbs=("quotes",)),
     "thoughts": dict(name="Thoughts", url="/thoughts", paths=("/thoughts",), dbs=("thoughts",)),
     "work": dict(name="eLearn", url="/work", paths=("/work",), dbs=("work", "elearn")),
+    "planner": dict(name="Planner", url="/planner", paths=("/planner",), dbs=()),
 }
 # Home's widgets, in the order they appear, and the page each one belongs to
 WIDGETS = {
@@ -420,6 +425,9 @@ def asgi_wrapper(datasette):
     password popup open (or, for anything that isn't a page, answer "locked") until unlocked."""
     def wrap(app):
         async def guard(scope, receive, send):
+            if DEMO and scope["type"] == "http" and scope["method"] not in ("GET", "HEAD"):
+                await demo_refusal(scope).asgi_send(send)
+                return
             path = scope.get("path", "").lower() if scope["type"] == "http" else ""
             page = page_of(path) if path else None
             if path == "/settings" or path.startswith("/settings/"):
@@ -442,6 +450,15 @@ def asgi_wrapper(datasette):
     return wrap
 
 
+def demo_refusal(scope):
+    """Back to the page the change came from, saying why nothing happened"""
+    came = dict(scope["headers"]).get(b"referer", b"").decode("latin-1")
+    parts = urlsplit(came)
+    query = [(k, v) for k, v in parse_qsl(parts.query) if k not in ("msg", "error")]
+    query.append(("msg", "This is a demo, so nothing is saved. Install skyydb to keep your own."))
+    return Response.redirect(safe_next(parts.path or "/") + "?" + urlencode(query))
+
+
 async def render(datasette, request, template, **context):
     s = settings()
     names, locked = page_names(s), locked_pages(datasette, request.cookies, s)
@@ -449,7 +466,7 @@ async def render(datasette, request, template, **context):
     until = unlocked_until(datasette, request.cookies)
     nav = [dict(key=k, name=names[k], url=p["url"], locked=k in locked, icon=s["icons"].get(k, ""))
            for k, p in ordered_pages(s) if page_installed(k) and k not in s["hidden"]]
-    context.update(features=FEATURES, theme=theme(), ui_font=UI_FONT, v=_asset_version(), logo_uri=_logo_uri(), msg=request.args.get("msg"),
+    context.update(demo=DEMO, features=FEATURES, theme=theme(), ui_font=UI_FONT, v=_asset_version(), logo_uri=_logo_uri(), msg=request.args.get("msg"),
                    error=request.args.get("error"), names=names, nav=nav, locked=locked, lock_on=lock_on, px=px,
                    any_open=lock_on and until is not None,
                    here=request.path + (f"?{request.query_string}" if request.query_string else ""))
@@ -936,6 +953,368 @@ async def todoist_save(request, datasette):
         f.write(token + "\n")
     os.replace(tmp, TODOIST_FILE)
     return back("/work", view="settings", msg="Saved the Todoist token." + note)
+
+
+# --- Planner: your Todoist tasks and your calendars, on one page ------------------
+
+# Google and Todoist refuse to be put inside another page, so this is skyydb's own view:
+# tasks through Todoist's API (the same token as Home's uni tasks; ticking and adding work),
+# calendars read-only from their private iCal addresses.
+CALENDARS_FILE = Path.home() / ".config" / "skyydb" / "calendars"
+CALENDAR_COLOURS = ["mauve", "blue", "peach", "green", "pink", "teal", "yellow", "red"]
+HOUR_PX = 44
+_PLANNER_TASKS = dict(at=0.0, token="", tasks=None, error="")
+_ICS = {}  # address -> (when, text, error)
+
+
+def calendar_addresses():
+    try:
+        return [line.strip() for line in CALENDARS_FILE.read_text().splitlines() if line.strip()]
+    except OSError:
+        return []
+
+
+def write_private(path, text):
+    """A file only you can read, outside the repo"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(path.parent, 0o700)
+    tmp = path.with_name(f".{path.name}.tmp")
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def fetch_ics(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "skyydb"})
+    with urllib.request.urlopen(request, timeout=15) as response:
+        text = response.read(8_000_000).decode("utf-8", "replace")
+    if "BEGIN:VCALENDAR" not in text:
+        raise ValueError("not a calendar")
+    return text
+
+
+async def cached_ics(url):
+    """(text, error): asked again after five minutes; a failure keeps the last answer"""
+    at, text, error = _ICS.get(url, (0, "", ""))
+    if time.time() - at > (30 if error else 300):
+        try:
+            text, error = await asyncio.to_thread(fetch_ics, url), ""
+        except (OSError, ValueError):
+            error = "Couldn't read one of the calendars."
+        _ICS[url] = (time.time(), text, error)
+    return text, error
+
+
+def ics_text(value):
+    return re.sub(r"\\(.)", lambda m: "\n" if m[1] in "nN" else m[1], value)
+
+
+def ics_time(value, params):
+    """A date (all day) or an aware datetime"""
+    value = value.strip()
+    if len(value) == 8:
+        return datetime.strptime(value, "%Y%m%d").date()
+    moment = datetime.strptime(value[:15], "%Y%m%dT%H%M%S")
+    if value.endswith("Z"):
+        return moment.replace(tzinfo=timezone.utc)
+    try:
+        return moment.replace(tzinfo=ZoneInfo(params["TZID"]))
+    except (KeyError, ValueError, LookupError):
+        return moment.astimezone()
+
+
+def ics_events(text):
+    """(the calendar's name, its VEVENTs as {property: [(value, params)]})"""
+    name, events, event, depth = "", [], None, 0
+    for line in re.sub(r"\r?\n[ \t]", "", text).splitlines():
+        head, _, value = line.partition(":")
+        # a quoted parameter may hold a colon
+        while head.count('"') % 2 and ":" in value:
+            more, _, value = value.partition(":")
+            head += ":" + more
+        key, *rest = head.split(";")
+        params = {k.upper(): v.strip('"') for k, _, v in (r.partition("=") for r in rest)}
+        key = key.upper()
+        if key == "BEGIN":
+            if value == "VEVENT":
+                event, depth = {}, 0
+            elif event is not None:
+                depth += 1  # an alarm inside the event
+        elif key == "END":
+            if value == "VEVENT" and event is not None:
+                events.append(event)
+                event = None
+            elif event is not None:
+                depth -= 1
+        elif event is not None and not depth:
+            event.setdefault(key, []).append((value, params))
+        elif key == "X-WR-CALNAME" and event is None:
+            name = ics_text(value)
+    return name, events
+
+
+def occurrences(events, first, last):
+    """(start, end, title, place) of everything touching the days first..last (local time),
+    repeats expanded. All-day ones start and end on dates, the end not included."""
+    from dateutil.rrule import rrulestr
+    lo = datetime.combine(first, datetime.min.time()).astimezone()
+    hi = datetime.combine(last + timedelta(days=1), datetime.min.time()).astimezone()
+    moved = {}  # uid -> the times of a series that were changed or cancelled on their own
+    for e in events:
+        if "RECURRENCE-ID" in e:
+            moved.setdefault(e["UID"][0][0], set()).add(ics_time(*e["RECURRENCE-ID"][0]))
+    for e in events:
+        try:
+            if e.get("STATUS", [("", {})])[0][0] == "CANCELLED":
+                continue
+            start = ics_time(*e["DTSTART"][0])
+            all_day = not isinstance(start, datetime)
+            if "DTEND" in e:
+                length = ics_time(*e["DTEND"][0]) - start
+            else:
+                length = timedelta(days=1) if all_day else timedelta()
+                found = re.fullmatch(r"P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?",
+                                     e.get("DURATION", [("", {})])[0][0])
+                if found and any(found.groups()):
+                    w, d, h, m = (int(x or 0) for x in found.groups())
+                    length = timedelta(weeks=w, days=d, hours=h, minutes=m)
+            starts = [start]
+            if "RRULE" in e and "RECURRENCE-ID" not in e:
+                begin = datetime.combine(start, datetime.min.time()) if all_day else start
+                rule = e["RRULE"][0][0]
+                until = re.search(r"UNTIL=([0-9TZ]+)", rule)
+                if until:  # dateutil wants UNTIL in the same kind of time as the start
+                    stop = until[1][:8] if all_day else until[1] if until[1].endswith("Z") else until[1][:8] + "T235959Z"
+                    rule = rule.replace(until[0], f"UNTIL={stop}")
+                window = (datetime.combine(first, datetime.min.time()), datetime.combine(last, datetime.max.time())) \
+                    if all_day else (lo, hi)
+                found = rrulestr(rule, dtstart=begin).between(window[0] - length, window[1], inc=True)
+                skip = set(moved.get(e.get("UID", [("", {})])[0][0], ()))
+                for value, params in e.get("EXDATE", []):
+                    skip |= {ics_time(v, params) for v in value.split(",")}
+                starts = [s for s in (f.date() if all_day else f for f in found) if s not in skip]
+            title = ics_text(e.get("SUMMARY", [("", {})])[0][0]).strip() or "(no title)"
+            place = ics_text(e.get("LOCATION", [("", {})])[0][0]).strip()
+            for s in starts:
+                end = s + length
+                if all_day:
+                    if s <= last and end > first:
+                        yield s, end, title, place
+                elif s < hi and (end > lo or s >= lo):
+                    yield s.astimezone(), end.astimezone(), title, place
+        except (KeyError, ValueError, TypeError):
+            continue  # one odd event shouldn't hide the rest
+
+
+def week_view(calendars, monday):
+    """The seven days from monday: all-day events and timed ones placed in their column.
+    calendars: [(name, colour, [(start, end, title, place)])]"""
+    days = [monday + timedelta(days=i) for i in range(7)]
+    columns = [dict(date=d, today=d == date.today(), all_day=[], timed=[]) for d in days]
+    for name, colour, found in calendars:
+        for start, end, title, place in found:
+            common = dict(title=title, place=place, calendar=name, colour=colour)
+            if not isinstance(start, datetime):
+                for col in columns:
+                    if start <= col["date"] < end:
+                        col["all_day"].append(common)
+                continue
+            for col in columns:
+                midnight = datetime.combine(col["date"], datetime.min.time()).astimezone()
+                a = (start - midnight).total_seconds() / 60
+                b = (end - midnight).total_seconds() / 60
+                if a < 1440 and (b > 0 or a >= 0):
+                    when = f"{start:%H:%M}–{end:%H:%M}" if end > start else f"{start:%H:%M}"
+                    col["timed"].append(dict(common, a=max(a, 0), b=min(max(b, a + 30), 1440), when=when))
+    timed = [e for col in columns for e in col["timed"]]
+    first = min([8] + [int(e["a"] // 60) for e in timed])
+    last = max([20] + [ceil(e["b"] / 60) for e in timed])
+    for col in columns:
+        col["timed"].sort(key=lambda e: (e["a"], -e["b"]))
+        group, ends, reach = [], [], 0
+        for e in col["timed"] + [None]:
+            if e is None or (group and e["a"] >= reach):  # events that overlap share the width
+                for g in group:
+                    g["left"], g["width"] = 100 * g["lane"] / len(ends), 100 / len(ends)
+                group, ends = [], []
+            if e is None:
+                break
+            lane = next((i for i, end in enumerate(ends) if end <= e["a"]), len(ends))
+            ends[lane:lane + 1] = [e["b"]]
+            e["lane"], reach = lane, e["b"] if not group else max(reach, e["b"])
+            group.append(e)
+        for e in col["timed"]:
+            e["top"] = (e["a"] - first * 60) * HOUR_PX / 60
+            e["height"] = (e["b"] - e["a"]) * HOUR_PX / 60
+    return dict(days=columns, hours=list(range(first, last)), hour_px=HOUR_PX,
+                all_day=any(col["all_day"] for col in columns))
+
+
+def demo_calendars(monday):
+    """Made-up events for the demo and the screenshots"""
+    def at(day, hour, minute=0, length=60, title="", place=""):
+        start = datetime.combine(monday + timedelta(days=day), datetime.min.time()).replace(hour=hour, minute=minute).astimezone()
+        return start, start + timedelta(minutes=length), title, place
+
+    def all_day(day, title):
+        return monday + timedelta(days=day), monday + timedelta(days=day + 1), title, ""
+
+    return [
+        ("Classes", [at(0, 9, length=120, title="Databases (L)", place="Hall 2"), at(2, 14, length=120, title="Algorithms (P)", place="Lab 4"),
+                     at(3, 10, length=120, title="Networks (L)", place="Hall 1"), at(1, 11, length=90, title="Statistics (T)", place="Room 12")]),
+        ("Work", [at(1, 14, length=180, title="Shift", place="Library desk"), at(4, 14, length=180, title="Shift", place="Library desk")]),
+        ("Life", [at(0, 18, length=90, title="Climbing"), at(3, 18, 30, 60, title="Run club"), at(5, 11, length=120, title="Brunch"),
+                  at(2, 14, 30, 60, title="Call home"), all_day(4, "Assignment due"), all_day(6, "Rest day")]),
+    ]
+
+
+def demo_tasks():
+    def task(i, title, days, priority=4, due_time=""):
+        due = (date.today() + timedelta(days=days)).isoformat() if days is not None else None
+        return dict(id=str(i), title=title, priority=priority, due=due, due_time=due_time, days_left=days, url=TODOIST_WEB)
+
+    return [task(1, "Return library book", -1, 2), task(2, "Finish the lab report", 0, 1, "17:00"), task(3, "Buy oat milk", 0),
+            task(4, "Revise 10 HSK words", 0, 3), task(5, "Draft the group slides", 2, 2), task(6, "Book a dentist visit", 5),
+            task(7, "Sort the photo folder", None)]
+
+
+def fetch_planner_tasks(token):
+    return [todoist_task(t) for t in _todoist_all(token, "/tasks")]
+
+
+async def planner_tasks():
+    if DEMO:
+        return dict(state="ok", tasks=demo_tasks(), error="")
+    token = todoist_token()
+    if not token:
+        return dict(state="no-token", tasks=[], error="")
+    if _PLANNER_TASKS["token"] != token:
+        _PLANNER_TASKS.update(at=0.0, token=token, tasks=None, error="")
+    if _PLANNER_TASKS["tasks"] is None or time.time() - _PLANNER_TASKS["at"] > (30 if _PLANNER_TASKS["error"] else 60):
+        try:
+            _PLANNER_TASKS.update(tasks=await asyncio.to_thread(fetch_planner_tasks, token), error="")
+        except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+            _PLANNER_TASKS["error"] = todoist_problem(e)
+        _PLANNER_TASKS["at"] = time.time()
+    return dict(state="ok", tasks=_PLANNER_TASKS["tasks"] or [], error=_PLANNER_TASKS["error"])
+
+
+def task_groups(tasks):
+    tasks = sorted(tasks, key=lambda t: (t["due"] or "9999", t["due_time"] or "99", t["priority"]))
+    left = lambda test: [t for t in tasks if test(t["days_left"])]
+    return [(name, found, folded) for name, found, folded in (
+        ("Overdue", left(lambda d: d is not None and d < 0), False),
+        ("Today", left(lambda d: d == 0), False),
+        ("Next 7 days", left(lambda d: d is not None and 0 < d <= 7), False),
+        ("Later or no date", left(lambda d: d is None or d > 7), True)) if found]
+
+
+async def planner(request, datasette):
+    view = "settings" if request.args.get("view") == "settings" else "week"
+    ctx = dict(page="planner", view=view)
+    if view == "settings":
+        ctx.update(has_token=bool(todoist_token()), addresses=len(calendar_addresses()))
+        return await render(datasette, request, "app_planner.html", **ctx)
+    try:
+        offset = max(-520, min(520, int(request.args.get("week", "0"))))
+    except ValueError:
+        offset = 0
+    monday = date.today() - timedelta(days=date.today().weekday()) + timedelta(weeks=offset)
+    sunday = monday + timedelta(days=6)
+    found, problem = [], ""
+    if DEMO:
+        found = demo_calendars(monday)
+    else:
+        answers = await asyncio.gather(*(cached_ics(url) for url in calendar_addresses()))
+        for text, error in answers:
+            problem = error or problem
+            name, events = ics_events(text)
+            found.append((name, list(occurrences(events, monday, sunday))))
+    colours = [palette()[c] for c in CALENDAR_COLOURS]
+    calendars = [(name, colours[i % len(colours)], events) for i, (name, events) in enumerate(found)]
+    tasks = await planner_tasks()
+    ctx.update(week=week_view(calendars, monday), offset=offset, calendars=[(n, c) for n, c, _ in calendars],
+               title=f"{short_due(monday.isoformat())} – {short_due(sunday.isoformat())}", problem=problem,
+               tasks=tasks, groups=task_groups(tasks["tasks"]))
+    return await render(datasette, request, "app_planner.html", **ctx)
+
+
+def todoist_post(token, path, body=None):
+    request = urllib.request.Request(f"{TODOIST_API}{path}", data=json.dumps(body or {}).encode(), method="POST",
+                                     headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": "skyydb"})
+    with urllib.request.urlopen(request, timeout=8) as response:
+        response.read()
+
+
+async def planner_change(path, body, done):
+    token = todoist_token()
+    if not token:
+        return back("/planner", view="settings", error="Connect Todoist first.")
+    try:
+        await asyncio.to_thread(todoist_post, token, path, body)
+    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        return back("/planner", error=todoist_problem(e))
+    _PLANNER_TASKS["at"] = _TODOIST["at"] = 0.0
+    _PLANNER_TASKS["tasks"] = _TODOIST["tasks"] = None
+    return back("/planner", msg=done)
+
+
+async def planner_add(request, datasette):
+    """Todoist's quick add: "essay friday 5pm #uni p1" works as it does there"""
+    if request.method != "POST":
+        return back("/planner")
+    text = (await request.post_vars()).get("text", "").strip()
+    return await planner_change("/tasks/quick", {"text": text}, "Added.") if text else back("/planner")
+
+
+async def planner_done(request, datasette):
+    if request.method != "POST":
+        return back("/planner")
+    task = (await request.post_vars()).get("id", "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", task):
+        return back("/planner")
+    return await planner_change(f"/tasks/{task}/close", None, "Done.")
+
+
+async def planner_token(request, datasette):
+    if request.method != "POST":
+        return back("/planner", view="settings")
+    token = (await request.post_vars()).get("token", "").strip()
+    _TODOIST.update(at=0.0, tasks=None, error="")
+    _PLANNER_TASKS.update(at=0.0, tasks=None, error="")
+    if not token:
+        TODOIST_FILE.unlink(missing_ok=True)
+        return back("/planner", view="settings", msg="Forgot the Todoist token.")
+    if any(c in token for c in "\r\n \t"):
+        return back("/planner", view="settings", error="A token has no spaces or line breaks.")
+    try:
+        await asyncio.to_thread(_todoist_all, token, "/projects")
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+        return back("/planner", view="settings", error=todoist_problem(e) + " It wasn't saved.")
+    write_private(TODOIST_FILE, token + "\n")
+    return back("/planner", view="settings", msg="Saved the Todoist token.")
+
+
+async def planner_calendars(request, datasette):
+    """Add a calendar's private iCal address (tried first), or forget them all"""
+    if request.method != "POST":
+        return back("/planner", view="settings")
+    form = await request.post_vars()
+    if form.get("forget"):
+        CALENDARS_FILE.unlink(missing_ok=True)
+        _ICS.clear()
+        return back("/planner", view="settings", msg="Forgot the calendars.")
+    url = re.sub(r"^webcal:", "https:", form.get("address", "").strip(), flags=re.I)
+    if not re.fullmatch(r"https://\S+", url):
+        return back("/planner", view="settings", error="An address starts with https:// or webcal://.")
+    try:
+        name, _ = ics_events(await asyncio.to_thread(fetch_ics, url))
+    except (OSError, ValueError):
+        return back("/planner", view="settings", error="Couldn't read a calendar there. It wasn't saved.")
+    have = calendar_addresses()
+    if url not in have:
+        write_private(CALENDARS_FILE, "".join(line + "\n" for line in have + [url]))
+    return back("/planner", view="settings", msg=f"Added {name or 'the calendar'}.")
 
 
 # --- Home -----------------------------------------------------------------------
@@ -3171,6 +3550,8 @@ async def fetch_everything(datasette):
     """Prices from Yahoo Finance, IBKR's statement (and with it Wise's) and Wise's price for
     changing back to ringgit, side by side: what happened. Nothing runs on a timer; the
     Finance page asks for this when it opens."""
+    if DEMO:
+        return ""
     fi = datasette.get_database("finance")
     jobs = [ibkr_sync(datasette)]
     if (await one(fi, "SELECT value FROM settings WHERE key = 'prices_auto'")).get("value") != "off":
@@ -4269,7 +4650,7 @@ def file_size(n):
 
 async def settings_page(request, datasette):
     s = settings()
-    if not s["password"]:  # first a password: Settings (and the locks) sit behind it
+    if not s["password"] and not DEMO:  # first a password: Settings (and the locks) sit behind it
         return await render(datasette, request, "app_settings.html", page="settings", setup=True)
     pages = [dict(key=k, default=p["name"], name=s["names"].get(k, ""), shown=k not in s["hidden"], locked=k in s["locked"],
                   icon=s["icons"].get(k, "")) for k, p in ordered_pages(s) if page_installed(k)]
@@ -4474,6 +4855,13 @@ ROUTES = {
         (r"^/work$", uni),
         (r"^/work/course$", uni_course),
         (r"^/work/todoist$", todoist_save),
+    ],
+    "planner": [
+        (r"^/planner$", planner),
+        (r"^/planner/add$", planner_add),
+        (r"^/planner/done$", planner_done),
+        (r"^/planner/token$", planner_token),
+        (r"^/planner/calendars$", planner_calendars),
     ],
     "elearn": [
         (r"^/work/announcements$", announcements),

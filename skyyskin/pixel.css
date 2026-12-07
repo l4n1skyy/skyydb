@@ -1,0 +1,26 @@
+/* Shared rules, after skyydb's own stylesheet: flat panels with thin borders and
+ * soft corners, Cozette, muted small text, one accent. Colours: palette.css. */
+:root {
+  color-scheme: dark;
+  --sk-font: "CozetteVector", "Zpix", ui-monospace, monospace;
+  --sk-size: 15px;        /* skyydb's size */
+  --sk-small: 12px;
+  --sk-head: 17.3333px;   /* 26 screen px, sharp */
+  --sk-title: 26px;       /* 39 screen px, sharp */
+  --sk-panel-radius: 10px;
+  --sk-button-radius: 7px;
+  --sk-row-radius: 6px;
+}
+
+/* every text in Cozette; icon fonts are left alone */
+body *:not(i, svg, svg *, .google-material-icons, .material-icons, .material-icons-extended,
+  .google-symbols, [class*="material-symbols"]), body, input, textarea {
+  font-family: var(--sk-font) !important;
+  font-synthesis: none !important;
+  letter-spacing: 0 !important;
+}
+
+/* thin quiet scrollbars (not `important`, so strips the page hides stay hidden) */
+::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--sk-axis); border-radius: 3px; }
+:focus-visible { outline-color: var(--sk-accent) !important; }

@@ -6,6 +6,8 @@ Choose what you like, leave what you dont 😛 also p.s. lowkey vibecoded but st
 
 ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook email, and strava. Api connection with wise and ibkr for investments. ZenQuotes api for cool quotes and stuff. And it talks to Obsidian: jot expenses in your daily notes, and your workout plans get copied into a note.
 
+**Try it:** [skyydb.vercel.app](https://skyydb.vercel.app) (made-up data, nothing you change is saved).
+
 <div align="center">
   <h4>Built with ❤️ by <b>l4n1skyy</b></h4>
 </div>
@@ -23,24 +25,19 @@ ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook 
 - [Strava](#strava)
 - [eLearn and Outlook](#elearn-and-outlook)
 - [Todoist](#todoist)
+- [Planner](#planner)
+- [Calendar and Todoist windows](#calendar-and-todoist-windows)
 - [Expenses from Obsidian](#expenses-from-obsidian)
 - [Plans in Obsidian](#plans-in-obsidian)
 - [Commands](#commands)
+- [The online demo](#the-online-demo)
 - [Credits](#credits)
 
 ![Home](docs/home.png)
 
-| HSK | Workouts |
+| Workouts | Planner |
 |---|---|
-| ![HSK word lists](docs/chinese.png) | ![Workout stats](docs/workouts.png) |
-
-| Quotes | Finance |
-|---|---|
-| ![Quotes](docs/quotes.png) | ![Finance budget](docs/finance.png) |
-
-| Settings |
-|---|
-| ![Settings](docs/settings.png) |
+| ![Workout stats](docs/workouts.png) | ![Planner: tasks beside the week](docs/planner.png) |
 
 ## What's in it
 
@@ -50,6 +47,7 @@ ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook 
 - **Finance**: expenses against a daily and a monthly budget (with a pie of where it went), savings balances by month, and your investments (read from Interactive Brokers and Wise if you connect them). Expenses can also be jotted in your Obsidian daily notes and logged with one command ([Expenses from Obsidian](#expenses-from-obsidian)).
 - **eLearn**: with `elearn` installed, Courses and Faculty tabs that read Sunway University's eLearn and Outlook ([eLearn and Outlook](#elearn-and-outlook)); Settings holds your courses, the eLearn sign-in and the Todoist token.
 - **Quotes** and **Thoughts**: little notebooks with tags.
+- **Planner**: your Todoist tasks beside a week of your calendars, as a tab ([Planner](#planner)).
 
 Keys: Tab and Shift+Tab move between fields and buttons, as on any web page; Esc leaves the field you're typing in and / goes to the page's first one; [ and ] step through the top menu and ? (or the question mark in the top bar) lists the keys; f puts small letters on everything you can click or type in, and typing them uses it (as in Vimium); Shift+1, 2, 3... open a page's tabs in order (the number sits faint in each tab's corner), like Investments or Expenses on Finance (pages are picked from the top menu; right-click Workouts or Finance there to jump straight to its stats, or Expenses for Finance). In the workout log form, Enter steps from the exercise to reps, weight and the next set, and Ctrl+Enter logs it. A drag handle with focus moves its row with the up and down arrow keys.
 
@@ -92,7 +90,7 @@ ln -s "$PWD/bin/skyydb" ~/.local/bin/skyydb   # any folder on your PATH works
 
 ## Choose your features
 
-The features are `chinese` (the HSK page), `workouts`, `finance`, `work`, `elearn` (the eLearn page's Courses and Faculty tabs, for Sunway University students), `quotes` and `thoughts`. Install just the ones you want:
+The features are `chinese` (the HSK page), `workouts`, `finance`, `work`, `elearn` (the eLearn page's Courses and Faculty tabs, for Sunway University students), `quotes`, `thoughts` and `planner` (no database of its own). Install just the ones you want:
 
 ```bash
 skyydb install finance workouts chinese
@@ -107,7 +105,7 @@ skyydb             # starts the app and opens http://127.0.0.1:8001 in your brow
 skyydb autostart   # optional: start it whenever you log in (skyydb autostart off undoes it)
 ```
 
-Each page has a plain address: `/hsk`, `/workouts`, `/finance`, `/quotes`, `/thoughts`, `/work` and `/settings` (any case works, `/HSK` too). The raw data of each database is at `/<database>-db`, e.g. `/finance-db/expenses`.
+Each page has a plain address: `/hsk`, `/workouts`, `/finance`, `/quotes`, `/thoughts`, `/work`, `/planner` and `/settings` (any case works, `/HSK` too). The raw data of each database is at `/<database>-db`, e.g. `/finance-db/expenses`.
 
 ## Settings
 
@@ -156,6 +154,45 @@ Then on **eLearn → Settings**, under **eLearn and Outlook**, save your Sunway 
 
 Home's **Uni tasks** card lists the open tasks of your Todoist project called `uni` (and its sub-projects), soonest first. Make a personal API token in Todoist (**Settings → Integrations → Developer**) and paste it on **eLearn → Settings**, under **Todoist**. It's tried first, then kept in `~/.config/skyydb/todoist`, readable by you alone, never in this folder. (`$TODOIST_API_TOKEN` works too.) Home asks Todoist when it opens, at most every two minutes, and shows the last list if Todoist can't be reached. Tasks open in Todoist; nothing is changed there.
 
+## Planner
+
+A tab with your open Todoist tasks on the left (overdue, today, the next 7 days, the rest folded away) and a week of your calendars on the right. Tick a task to finish it, or add one the way you would in Todoist (`essay friday 5pm #uni`). Calendars are read-only. Leave `planner` out of `skyydb install` if you don't want it.
+
+Set it up on **Planner → Settings**:
+
+- **Todoist**: your API token (the same one as [Todoist](#todoist) above).
+- **Calendars**: in Google Calendar, **Settings →** a calendar **→ Integrate calendar →** copy **Secret address in iCal format**. Add one per calendar; any iCal address works. Google can take a while to put a change in that feed.
+
+Both stay in `~/.config/skyydb/`, readable by you alone. It's skyydb's own view, because Google Calendar and Todoist don't let themselves be put inside another page. For the real apps with the same look, see below.
+
+## Calendar and Todoist windows
+
+[`skyyskin/`](skyyskin) is a separate, optional Chromium extension: it trims the real Google Calendar and Todoist down and styles them like skyydb. It works without the rest of skyydb.
+
+![Todoist and Google Calendar side by side with skyyskin](docs/skyyskin.png)
+
+- **Calendar**: week view only, no side panel, search or account buttons (`/` still searches, `s` opens settings). Events you coloured yourself are filled with that colour.
+- **Todoist**: the sidebar keeps Inbox, Today and My Projects.
+- **Sync shared** (optional): copies events from your calendars into one you can share, as bare labels (`UNI`, `WORK`, `EVENT`, `PERSONAL`) with no descriptions, places or guests.
+
+To install it:
+
+1. Get the font: `cp static/fonts/cozette/CozetteVector.ttf ~/.local/share/fonts/ && fc-cache`
+2. In Chromium, open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and pick the `skyyskin` folder.
+3. Set Calendar and Todoist to their dark themes, in English.
+4. `./skyyskin/open.sh` opens both as app windows.
+
+I keep them on one workspace, Todoist 30% and Calendar 70%. On Hyprland (Lua config), these send them there:
+
+```lua
+hl.window_rule({ match = { class = "^chrome-app.todoist.com__app-Default$" }, workspace = "9" })
+hl.window_rule({ match = { class = "^chrome-calendar.google.com__-Default$" }, workspace = "9" })
+```
+
+Colours are in `skyyskin/palette.css`. For **Sync shared**, press **Shared settings** on Calendar and follow the steps there: it needs your own Google OAuth client, and a calendar to copy into (one called `shared` is picked by itself). The sign-in is kept in your browser only.
+
+Google and Todoist change their pages now and then, so a piece of the styling may need fixing when they do.
+
 ## Expenses from Obsidian
 
 Jot expenses into your Obsidian daily notes as you go, one per line, tagged `#expenses`:
@@ -192,6 +229,10 @@ On **Workouts → Settings**, under **Plans in Obsidian**, give the path of a no
 | `skyydb strava [all\|login]` | Reads your new Strava activities (`all`: every one again; `login`: sign in first) |
 | `skyydb restart` / `skyydb stop` | Restarts or stops the app (restart after editing `plugins/app.py`) |
 | `skyydb autostart` | Starts the app at login (`skyydb autostart off` undoes it) |
+
+## The online demo
+
+[skyydb.vercel.app](https://skyydb.vercel.app) is the same app over made-up data: [`demo/seed.py`](demo/seed.py) builds the databases when it starts, and [`api/index.py`](api/index.py) serves them on Vercel with every change refused and nothing fetched. `vercel.json`, `requirements.txt` and `.vercelignore` are only for that.
 
 ## Credits
 

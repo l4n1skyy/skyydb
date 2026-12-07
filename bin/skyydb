@@ -11,7 +11,7 @@ Usage:
                              responses CSV (expenses, savings, shares) or a budget TSV.
                              Rows already in the database are skipped.
   skyydb install [FEATURE ...]
-                             choose what's installed: chinese workouts finance work elearn quotes thoughts
+                             choose what's installed: chinese workouts finance work elearn quotes thoughts planner
                              (or "all"; none given = all). Only those get a database, a page and a
                              spot on the dashboard. Run it again to change the choice; the data of a
                              feature you drop stays in its file, just hidden.
@@ -45,7 +45,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 DB_DIR = Path(os.environ.get("DB_DIR", Path(__file__).resolve().parent.parent))
-ALL_FEATURES = ("chinese", "workouts", "finance", "work", "elearn", "quotes", "thoughts")
+ALL_FEATURES = ("chinese", "workouts", "finance", "work", "elearn", "quotes", "thoughts", "planner")
+NO_DATABASE = ("planner",)  # features that are only a page
 ALIASES = {"sunway": "elearn", "workout": "workouts", "gym": "workouts", "quote": "quotes", "uni": "work", "university": "work", "school": "work",
            "hsk": "chinese", "thought": "thoughts", "knowledge": "thoughts"}
 def label(f):
@@ -223,6 +224,8 @@ def backup(force=False):
     folder.mkdir(exist_ok=True)
     made = []
     for name in installed():
+        if name in NO_DATABASE:
+            continue
         target = folder / f"{name}-{date.today()}.db"
         if target.exists() and not force:
             continue
@@ -258,7 +261,8 @@ def datasette_command():
 
 def prepare():
     for name in installed():
-        connect(name).close()
+        if name not in NO_DATABASE:
+            connect(name).close()
     if "chinese" in installed():
         sync(quiet=True)
     backup()
@@ -514,6 +518,8 @@ def status():
     on = installed()
     print(f"Installed: {' '.join(map(label, on))}")
     for name in on:
+        if name in NO_DATABASE:
+            continue
         with connect(name) as conn:
             if name == "chinese":
                 print(f"HSK: {list_counts(conn)}")
@@ -552,11 +558,12 @@ def install(names):
     before = installed()
     FEATURES_FILE.write_text("\n".join(chosen) + "\n")
     for name in chosen:
-        connect(name).close()
+        if name not in NO_DATABASE:
+            connect(name).close()
     print(f"Installed: {' '.join(map(label, chosen))}")
     dropped = [f for f in before if f not in chosen]
     if dropped:
-        print(f"Hidden (their data stays in {', '.join(f + '.db' for f in dropped)}): {' '.join(map(label, dropped))}")
+        print(f"Hidden (their data stays in {', '.join(f + '.db' for f in dropped if f not in NO_DATABASE) or 'place'}): {' '.join(map(label, dropped))}")
     if running():
         restart()
         print("Restarted the app.")

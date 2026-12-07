@@ -52,6 +52,7 @@ html { background: var(--bg); scrollbar-gutter: stable; }
   </div>
 </header>
 <main>
+{% if demo %}<p class="demo-note">Demo with made-up data. Click around: nothing you change is saved. <a href="https://github.com/l4n1skyy/skyydb">Get skyydb</a></p>{% endif %}
 {% if msg %}<p class="flash" role="status">{{ msg }}</p>{% endif %}
 {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
 {% block main %}{% endblock %}
@@ -61,17 +62,17 @@ html { background: var(--bg); scrollbar-gutter: stable; }
 <dialog class="unlock-dialog help-dialog" id="help-dialog" aria-labelledby="help-title">
   <h2 id="help-title">Keys</h2>
   <dl class="help-keys">
-    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>previous / next page in the top menu</dd>
-    <dt><kbd>Shift</kbd> <kbd>1</kbd>…<kbd>9</kbd></dt><dd>the page's tabs, in order (the faint numbers)</dd>
-    <dt>right-click</dt><dd>Workouts or Finance in the menu: its stats</dd>
-    <dt><kbd>Tab</kbd> <kbd>Shift</kbd><kbd>Tab</kbd></dt><dd>move between fields and buttons</dd>
-    <dt><kbd>Esc</kbd></dt><dd>leave the field you're typing in</dd>
-    <dt><kbd>/</kbd></dt><dd>go to the page's first field</dd>
-    <dt><kbd>f</kbd></dt><dd>letters on everything clickable; type them to use it</dd>
-    <dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd>log the workout set (Workouts)</dd>
-    <dt><kbd>?</kbd></dt><dd>this list (<kbd>Esc</kbd> closes it)</dd>
+    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>previous / next page</dd>
+    <dt><kbd>Shift</kbd> <kbd>1</kbd>…<kbd>9</kbd></dt><dd>tabs (faint numbers)</dd>
+    <dt>right-click</dt><dd>Workouts / Finance stats</dd>
+    <dt><kbd>Tab</kbd> <kbd>Shift</kbd><kbd>Tab</kbd></dt><dd>next / previous item</dd>
+    <dt><kbd>Esc</kbd></dt><dd>leave a field</dd>
+    <dt><kbd>/</kbd></dt><dd>first field</dd>
+    <dt><kbd>f</kbd></dt><dd>click by typing letters</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd>log set (Workouts)</dd>
+    <dt><kbd>?</kbd></dt><dd>this list</dd>
   </dl>
-  <p class="muted small-print">Apart from Esc, Tab and Ctrl Enter, the keys don't work while you're typing in a field.</p>
+  <p class="muted small-print">While typing, only Esc, Tab and Ctrl Enter work.</p>
 </dialog>
 {% if lock_on %}
 {# The password popup: the Unlock button, a locked menu item and a locked Home card open it (app.js) #}

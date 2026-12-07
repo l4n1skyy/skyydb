@@ -1,0 +1,9 @@
+/* Catppuccin Mocha. Change these to recolour both pages. */
+:root {
+  --sk-bg: #1e1e2e; --sk-surface: #181825; --sk-surface-2: #313244; --sk-deep: #11111b;
+  --sk-border: #313244; --sk-surface-3: #45475a; --sk-axis: #585b70;
+  --sk-text: #cdd6f4; --sk-soft: #a6adc8; --sk-muted: #9399b2;
+  --sk-accent: #cba6f7; --sk-on-accent: #11111b;
+  --sk-red: #f38ba8; --sk-orange: #fab387; --sk-yellow: #f9e2af; --sk-green: #a6e3a1;
+  --sk-cyan: #94e2d5; --sk-blue: #89b4fa; --sk-magenta: #f5c2e7;
+}

@@ -1,0 +1,158 @@
+/* Todoist (its dark theme): the --product-library-* tokens carry every colour. */
+html, body, body * {
+  --product-library-background-base-primary: var(--sk-bg) !important;
+  --product-library-background-base-secondary: var(--sk-surface) !important;
+  --product-library-background-base-tertiary: var(--sk-surface-2) !important;
+  --product-library-background-grouped-secondary: var(--sk-surface) !important;
+  --product-library-background-raised-primary: var(--sk-surface-2) !important;
+  --product-library-background-raised-secondary: var(--sk-surface-3) !important;
+  --product-library-background-raised-tertiary: var(--sk-surface-3) !important;
+  --product-library-background-raised-quaternary: var(--sk-axis) !important;
+  --product-library-display-primary-idle-tint: var(--sk-text) !important;
+  --product-library-display-secondary-idle-tint: var(--sk-soft) !important;
+  --product-library-display-tertiary-idle-tint: var(--sk-muted) !important;
+  --product-library-display-quaternary-idle-tint: var(--sk-axis) !important;
+  --product-library-display-accent-primary-fill: var(--sk-accent) !important;
+  --product-library-display-accent-primary-tint: var(--sk-red) !important;
+  --product-library-display-accent-secondary-fill: var(--sk-surface-3) !important;
+  --product-library-divider-primary: var(--sk-border) !important;
+  --product-library-divider-secondary: var(--sk-surface-2) !important;
+  --product-library-divider-tertiary: var(--sk-axis) !important;
+  --product-library-border-idle-tint: var(--sk-border) !important;
+  --product-library-border-hover-tint: var(--sk-axis) !important;
+  --product-library-border-focus-tint: var(--sk-axis) !important;
+  --product-library-actionable-primary-idle-fill: var(--sk-accent) !important;
+  --product-library-actionable-primary-hover-fill: var(--sk-red) !important;
+  --product-library-actionable-primary-on-idle-tint: var(--sk-on-accent) !important;
+  --product-library-actionable-secondary-idle-fill: var(--sk-surface-3) !important;
+  --product-library-actionable-secondary-hover-fill: var(--sk-axis) !important;
+  --product-library-actionable-secondary-on-idle-tint: var(--sk-text) !important;
+  --product-library-actionable-secondary-on-hover-tint: var(--sk-text) !important;
+  --product-library-actionable-tertiary-idle-tint: var(--sk-red) !important;
+  --product-library-actionable-tertiary-hover-tint: var(--sk-red) !important;
+  --product-library-actionable-quaternary-idle-tint: var(--sk-soft) !important;
+  --product-library-actionable-quaternary-hover-fill: var(--sk-surface-2) !important;
+  --product-library-actionable-quaternary-selected-fill: var(--sk-surface-2) !important;
+  --product-library-actionable-quaternary-on-hover-tint: var(--sk-text) !important;
+  --product-library-actionable-quaternary-on-selected-tint: var(--sk-text) !important;
+  --product-library-actionable-destructive-idle-fill: var(--sk-red) !important;
+  --product-library-actionable-destructive-idle-tint: var(--sk-red) !important;
+  --product-library-actionable-focus-fill: var(--sk-surface-2) !important;
+  --product-library-selectable-background: var(--sk-surface-2) !important;
+  --product-library-selectable-primary-selected-fill: var(--sk-accent) !important;
+  --product-library-selectable-primary-selected-tint: var(--sk-red) !important;
+  --product-library-selectable-secondary-hover-fill: var(--sk-surface-2) !important;
+  --product-library-selectable-secondary-selected-fill: var(--sk-surface-2) !important;
+  --product-library-selectable-secondary-on-selected-tint: var(--sk-yellow) !important;
+  --product-library-info-attention-primary-idle-fill: var(--sk-red) !important;
+  --product-library-info-attention-primary-idle-tint: var(--sk-red) !important;
+  --product-library-info-positive-primary-idle-fill: var(--sk-green) !important;
+  --product-library-info-positive-primary-idle-tint: var(--sk-green) !important;
+  --product-library-priorities-p1-primary-idle-fill: var(--sk-red) !important;
+  --product-library-priorities-p2-primary-idle-fill: var(--sk-orange) !important;
+  --product-library-priorities-p3-primary-idle-fill: var(--sk-blue) !important;
+  --product-library-priorities-p4-primary-idle-fill: var(--sk-muted) !important;
+  --product-library-priorities-p4-secondary-idle-fill: var(--sk-surface-2) !important;
+  --product-library-schedule-overdue-tint: var(--sk-red) !important;
+  --product-library-schedule-today-tint: var(--sk-green) !important;
+  --product-library-schedule-tomorrow-tint: var(--sk-orange) !important;
+  --product-library-schedule-weekend-fill: var(--sk-blue) !important;
+  --product-library-schedule-next-week-tint: var(--sk-magenta) !important;
+  --todoist-p1-color: var(--sk-red) !important;
+  --todoist-p2-color: var(--sk-orange) !important;
+  --todoist-p3-color: var(--sk-blue) !important;
+  --todoist-p4-color: var(--sk-muted) !important;
+  --scrollbar-thumb-idle: var(--sk-axis) !important;
+  --scrollbar-thumb-hover: var(--sk-axis) !important;
+  --scrollbar-thumb-track: var(--sk-deep) !important;
+  --td-ui-font-family: var(--sk-font) !important;
+  --td-ui-font-size-body: var(--sk-size) !important;
+  --td-ui-font-size-copy: var(--sk-size) !important;
+  --td-ui-font-size-caption: var(--sk-small) !important;
+}
+
+body { background: var(--sk-bg) !important; color: var(--sk-text) !important; font-size: var(--sk-size) !important; }
+html, body, body * {
+  --product-library-radius-card: var(--sk-panel-radius) !important;
+  --product-library-radius-button: var(--sk-button-radius) !important;
+  --product-library-radius-list-item: var(--sk-row-radius) !important;
+  --product-library-radius-badge: 10px !important;
+}
+body *:not(i, svg, svg *) { font-size: var(--sk-size) !important; }
+body h1, body h1 * { font-size: var(--sk-title) !important; line-height: 34px !important; color: var(--sk-text) !important; }
+
+/* the task list is one panel, like skyydb's "Uni tasks" */
+.view_content .section {
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-border) !important;
+  border-radius: var(--sk-panel-radius) !important;
+  box-sizing: border-box !important;
+  padding: 6px 8px !important;
+}
+.view_content .section header, .view_content .section header * { font-size: var(--sk-head) !important; border-color: transparent !important; }
+
+.view_content .section, .view_content .section * {
+  --product-library-background-base-primary: var(--sk-surface) !important;
+}
+.view_content .section header { background: var(--sk-surface) !important; margin-left: 0 !important; margin-right: 0 !important; padding-left: 4px !important; }
+
+/* rows with a bar on the left in the priority's colour */
+li[data-testid="task-list-item"] { --sk-bar: var(--sk-muted); }
+li[data-testid="task-list-item"]:has(button.priority_4) { --sk-bar: var(--sk-red); }
+li[data-testid="task-list-item"]:has(button.priority_3) { --sk-bar: var(--sk-orange); }
+li[data-testid="task-list-item"]:has(button.priority_2) { --sk-bar: var(--sk-blue); }
+li[data-testid="task-list-item"] > div:first-child {
+  border-radius: 0 !important;
+  border-left: 3px solid var(--sk-bar) !important;
+  padding-left: 8px !important;
+  padding-right: 6px !important;
+}
+li[data-testid="task-list-item"]:hover > div:first-child { background: var(--sk-surface-2) !important; }
+body [data-testid="task-info-tags"] ~ *, body [data-testid="task-info-tags"] *,
+body [data-testid="due-date-control"], body [data-testid="due-date-control"] *,
+body li[data-testid="task-list-item"] a, body li[data-testid="task-list-item"] a * { font-size: var(--sk-small) !important; }
+
+/* checkboxes: our own small rounded box over Todoist's circle */
+html body button.task_checkbox { position: relative !important; }
+html body button.task_checkbox > * { visibility: hidden !important; }
+html body button.task_checkbox::after {
+  content: "" !important;
+  position: absolute; left: 50%; top: 50%; width: 16px; height: 16px;
+  margin: -8px 0 0 -8px; box-sizing: border-box;
+  border: 1px solid var(--sk-axis) !important;
+  border-radius: 4px !important;
+  background: var(--sk-bg) !important;
+}
+html body button.task_checkbox:hover::after { border-color: var(--sk-accent) !important; }
+html body button.task_checkbox[aria-checked="true"]::after { background: var(--sk-accent) !important; }
+
+button[type="submit"], [role="dialog"] button { border-radius: var(--sk-button-radius) !important; }
+[role="dialog"], [role="menu"], [role="listbox"] {
+  border: 1px solid var(--sk-border) !important;
+  border-radius: var(--sk-panel-radius) !important;
+}
+
+/* --- sidebar: only Inbox, Today and My Projects --- */
+/* name, picture and bell: unseen but still taking their room, so the sidebar
+ * button stays level with the view button */
+.app-sidebar-container button[aria-label="Settings"],
+.app-sidebar-container a[aria-label="Notifications"] { visibility: hidden !important; }
+.app-sidebar-container div:has(> span > button[aria-label="Dictate tasks with Ramble"]), /* Add task */
+.app-sidebar-container hr,
+#top-menu li:has(button[aria-label="Search"]),
+#top-menu #filters_labels,
+#top-menu [data-testid="more_menu_button"],
+[role="navigation"] > div:has(#left-menu-apps-panel),
+[role="navigation"] > div:has([aria-label="Toggle list of Apps"]),
+.app-sidebar-container a[href$="/app/projects"] span,       /* the "Used: 5/5" badge */
+.app-sidebar-container div:has(> button [aria-label="Help & resources"]),
+.app-sidebar-container nav > div:last-child:not([data-testid]) { display: none !important; }
+
+/* no unread-notifications dot on the sidebar button, nor the hole cut for it */
+button[aria-controls="sidebar"] > div::before { display: none !important; }
+button[aria-controls="sidebar"] > div > * { -webkit-mask: none !important; mask: none !important; }
+
+/* --- fitted to a narrow window, about 320x746 --- */
+html, body, body * { --editor-side-padding: 10px !important; }
+main, .main-view-layout { min-width: 0 !important; }
+.main-view-layout { padding-left: 0 !important; padding-right: 0 !important; }

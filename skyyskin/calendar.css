@@ -1,0 +1,157 @@
+/* Google Calendar. Its colours are Material tokens, so most of the page follows
+ * from these; the rest below shapes the pieces like skyydb's. */
+html, body, body * {
+  --gm3-sys-color-background: var(--sk-bg) !important;
+  --gm3-sys-color-on-background: var(--sk-text) !important;
+  --gm3-sys-color-surface: var(--sk-bg) !important;
+  --gm3-sys-color-surface-dim: var(--sk-deep) !important;
+  --gm3-sys-color-surface-bright: var(--sk-surface-3) !important;
+  --gm3-sys-color-surface-variant: var(--sk-surface-3) !important;
+  --gm3-sys-color-surface-tint: var(--sk-accent) !important;
+  --gm3-sys-color-surface-container-lowest: var(--sk-deep) !important;
+  --gm3-sys-color-surface-container-low: var(--sk-surface) !important;
+  --gm3-sys-color-surface-container: var(--sk-surface) !important;
+  --gm3-sys-color-surface-container-high: var(--sk-surface-2) !important;
+  --gm3-sys-color-surface-container-highest: var(--sk-surface-3) !important;
+  --gm3-sys-color-on-surface: var(--sk-text) !important;
+  --gm3-sys-color-on-surface-variant: var(--sk-soft) !important;
+  --gm3-sys-color-inverse-surface: var(--sk-text) !important;
+  --gm3-sys-color-inverse-on-surface: var(--sk-bg) !important;
+  --gm3-sys-color-inverse-primary: var(--sk-accent) !important;
+  --gm3-sys-color-outline: var(--sk-axis) !important;
+  --gm3-sys-color-outline-variant: var(--sk-border) !important;
+  --gm3-sys-color-primary: var(--sk-accent) !important;
+  --gm3-sys-color-on-primary: var(--sk-on-accent) !important;
+  --gm3-sys-color-primary-container: var(--sk-surface-3) !important;
+  --gm3-sys-color-on-primary-container: var(--sk-text) !important;
+  --gm3-sys-color-secondary: var(--sk-yellow) !important;
+  --gm3-sys-color-on-secondary: var(--sk-bg) !important;
+  --gm3-sys-color-secondary-container: var(--sk-surface-2) !important;
+  --gm3-sys-color-on-secondary-container: var(--sk-text) !important;
+  --gm3-sys-color-tertiary: var(--sk-green) !important;
+  --gm3-sys-color-on-tertiary: var(--sk-bg) !important;
+  --gm3-sys-color-tertiary-container: var(--sk-surface-3) !important;
+  --gm3-sys-color-on-tertiary-container: var(--sk-text) !important;
+  --gm3-sys-color-error: var(--sk-red) !important;
+  --gm3-sys-color-on-error: var(--sk-bg) !important;
+  --gm3-sys-color-error-container: var(--sk-surface-2) !important;
+  --gm3-sys-color-on-error-container: var(--sk-red) !important;
+}
+
+body { background: var(--sk-bg) !important; color: var(--sk-text) !important; font-size: var(--sk-size); }
+
+/* the top bar, like skyydb's: page colour with a hairline under it */
+header[role="banner"] {
+  background: var(--sk-bg) !important;
+  box-shadow: inset 0 -1px 0 var(--sk-border) !important;
+}
+header[role="banner"] button {
+  border: 1px solid transparent !important;
+  border-radius: var(--sk-row-radius) !important;
+  color: var(--sk-muted) !important;
+  font-size: var(--sk-size) !important;
+}
+header[role="banner"] button:hover { color: var(--sk-text) !important; background: var(--sk-surface) !important; }
+/* Today is skyydb's plain button */
+header[role="banner"] button[aria-label^="Today"] {
+  background: var(--sk-surface-2) !important;
+  border-color: var(--sk-border) !important;
+  border-radius: var(--sk-button-radius) !important;
+  color: var(--sk-text) !important;
+}
+header[role="banner"] button[aria-label^="Today"]:hover { border-color: var(--sk-axis) !important; }
+/* the month, as a panel heading */
+header[role="banner"] button.nUt0vb, header[role="banner"] button.nUt0vb * {
+  color: var(--sk-text) !important; font-size: var(--sk-head) !important;
+}
+
+/* the week sits in one panel */
+.lYYbjc { padding: 8px !important; box-sizing: border-box !important; }
+body [role="main"], body [role="main"] * {
+  --gm3-sys-color-surface: var(--sk-surface) !important;
+  --gm3-sys-color-background: var(--sk-surface) !important;
+}
+[role="main"] {
+  background: var(--sk-surface) !important;
+  border-radius: var(--sk-panel-radius) !important;
+  box-shadow: 0 0 0 1px var(--sk-border) !important;
+  overflow: hidden !important;
+}
+
+/* day heads like skyydb's day cards: today in a lighter card edged in the accent */
+[role="columnheader"] h2 > div { font-size: var(--sk-small) !important; color: var(--sk-muted) !important; }
+[role="columnheader"] h2 button, [role="columnheader"] h2 button div {
+  font-size: var(--sk-title) !important; line-height: 28px !important; color: var(--sk-text) !important;
+}
+[role="columnheader"] h2 button { height: 40px !important; margin-top: 2px !important; background: transparent !important; border: 1px solid transparent !important; border-radius: 8px !important; }
+[role="columnheader"] h2 button[aria-label*="today"] {
+  background: var(--sk-surface-2) !important; border-color: var(--sk-accent) !important;
+}
+[role="columnheader"] h2 button[aria-label*="today"] div { color: var(--sk-accent) !important; }
+
+/* create: the primary button */
+button[aria-label="Create"] {
+  background: var(--sk-accent) !important;
+  border-radius: var(--sk-button-radius) !important;
+  box-shadow: none !important;
+}
+button[aria-label="Create"] i { color: var(--sk-on-accent) !important; }
+
+/* hours: small and muted */
+body .X21GHd { font-size: var(--sk-small) !important; color: var(--sk-muted) !important; }
+
+/* events like skyydb's task rows: a quiet tile with a bar in the event's own colour
+ * (Google puts that colour in border-color, so only width and style are set).
+ * Events given their own colour (data-sk-own, from skin.js) stay filled with it */
+[data-eventchip]:not([data-sk-own])[role="button"], [data-eventchip]:not([data-sk-own]) > [role="button"] {
+  background-color: var(--sk-surface-2) !important;
+}
+[data-eventchip][role="button"], [data-eventchip] > [role="button"] {
+  border-style: solid !important;
+  border-width: 0 0 0 3px !important;
+  border-radius: var(--sk-row-radius) !important;
+  box-shadow: 0 0 0 1px var(--sk-surface) !important;
+}
+[data-eventchip] > [role="button"] { border-color: inherit; }
+[data-eventchip]:not([data-sk-own])[role="button"]:hover, [data-eventchip]:not([data-sk-own]) > [role="button"]:hover { background-color: var(--sk-surface-3) !important; }
+[data-eventchip][data-sk-own][role="button"]:hover, [data-eventchip][data-sk-own] > [role="button"]:hover { filter: brightness(1.1); }
+[data-eventchip] .QZVPzb { display: none !important; }   /* Google's own second stripe */
+body [data-eventchip] *:not(i, svg, svg *) {
+  color: var(--sk-text) !important;
+  font-size: var(--sk-small) !important;
+  line-height: 15px !important;
+}
+body [data-eventchip][data-sk-own="light"] *:not(i, svg, svg *) { color: var(--sk-deep) !important; }
+/* past events: the fill is already paler, so keep the text solid on it */
+[data-eventchip][data-sk-own] .lhydbb { opacity: 1 !important; }
+
+/* popups, menus and dialogs: panels */
+[role="dialog"], [role="menu"], [role="listbox"] {
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-border) !important;
+  border-radius: var(--sk-panel-radius) !important;
+}
+body [role="dialog"] *:not(i, svg, svg *, .google-material-icons, .google-symbols) { font-size: 13px !important; }
+[role="dialog"] button { border-radius: var(--sk-button-radius) !important; }
+
+/* --- trimmed to the essentials, fitted to a window about 916x746 --- */
+
+/* the menu button and logo, then Week number, search, help, settings, the view
+ * switcher, apps and account. Their keys still work: / searches, s opens settings */
+header[role="banner"] div:has(> [aria-label="Main drawer"]),
+header[role="banner"] .gb_te,
+header[role="banner"] .gb_v,
+header[role="banner"] .gb_6e:not(:focus-within),
+header[role="banner"] .gb_oe,
+header[role="banner"] .NHNHRd { display: none !important; }
+header[role="banner"] .gb_j { padding-left: 4px !important; }
+
+/* week view only: a date no longer opens the day view */
+[role="columnheader"] h2 button { pointer-events: none !important; }
+
+/* no side panel, so the seven days get the width */
+[role="complementary"][aria-label="Side panel"],
+.Kk7lMc-DWWcKd-OomVLb-haAclf,       /* the same strip and its arrow by class, in case the label changes */
+.Kk7lMc-QWPxkf-LgbsSe-haAclf,
+div:has(> [aria-label="Hide side panel"]),
+div:has(> [aria-label="Show side panel"]) { display: none !important; }

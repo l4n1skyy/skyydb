@@ -1,0 +1,110 @@
+{# Planner (plugins/app.py: planner): Todoist's open tasks beside a week of your calendars #}
+{% extends "app_base.html" %}
+{% block title %}{{ names.planner }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <h1>{{ names.planner }}</h1>
+  <nav class="tabs" aria-label="Planner">
+    <div class="tab-group">
+      <a href="/planner"{% if view == "week" %} aria-current="page"{% endif %}>Week</a>
+    </div>
+    <div class="tab-group">
+      <a href="/planner?view=settings"{% if view == "settings" %} aria-current="page"{% endif %}>Settings</a>
+    </div>
+  </nav>
+</div>
+
+{% if view == "settings" %}
+<div class="planner-settings">
+  <section class="panel">
+    <h2>Todoist</h2>
+    <p class="muted">{% if has_token %}Connected. Paste another token to replace it, or save an empty box to forget it.{% else %}In Todoist: Settings → Integrations → Developer, copy the API token and paste it here.{% endif %}</p>
+    <form class="unlock-row" method="post" action="/planner/token" autocomplete="off">
+      <input type="password" name="token" placeholder="API token" aria-label="Todoist API token" autocomplete="off">
+      <button class="btn primary">Save</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Calendars</h2>
+    <p class="muted">{{ addresses }} added. In Google Calendar: Settings → click a calendar → Integrate calendar → copy <b>Secret address in iCal format</b>. Any iCal address works.</p>
+    <form class="unlock-row" method="post" action="/planner/calendars" autocomplete="off">
+      <input type="password" name="address" required placeholder="https://… .ics" aria-label="Calendar address" autocomplete="off">
+      <button class="btn primary">Add</button>
+    </form>
+    {% if addresses %}
+    <form method="post" action="/planner/calendars" data-confirm="Forget every calendar?">
+      <p><button class="btn ghost small" name="forget" value="1">Forget them all</button></p>
+    </form>
+    {% endif %}
+    <p class="muted small-print">The token and addresses are kept in ~/.config/skyydb/, readable by you alone.</p>
+  </section>
+</div>
+{% else %}
+<div class="planner">
+  <aside class="panel planner-tasks">
+    {% if tasks.state == "no-token" %}
+    <p class="empty"><a href="/planner?view=settings">Connect Todoist</a> to see your tasks.</p>
+    {% else %}
+    <form class="unlock-row" method="post" action="/planner/add" autocomplete="off">
+      <input name="text" required placeholder="Add: essay friday 5pm" aria-label="Add a task">
+      <button class="btn primary">Add</button>
+    </form>
+    {% if tasks.error %}<p class="muted small-print">{{ tasks.error }}</p>{% endif %}
+    {% macro task_list(found) %}
+    <ul class="planner-list">
+      {% for t in found %}
+      <li class="p{{ t.priority }}">
+        <form method="post" action="/planner/done"><input type="hidden" name="id" value="{{ t.id }}"><button class="done-box" title="Done" aria-label="Done: {{ t.title }}"></button></form>
+        <div>
+          <a href="{{ t.url }}" target="_blank" rel="noopener">{{ t.title }}</a>
+          {% if t.due %}<span class="meta{% if t.days_left < 0 %} over-text{% endif %}">{{ t.due|nice_date }}{% if t.due_time %} {{ t.due_time }}{% endif %}</span>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endmacro %}
+    {% for name, found, folded in groups %}
+      {% if folded %}<details><summary class="muted">{{ name }} ({{ found|length }})</summary>{{ task_list(found) }}</details>
+      {% else %}<h2>{{ name }}</h2>{{ task_list(found) }}{% endif %}
+    {% else %}{% if not tasks.error %}<p class="empty">Nothing to do.</p>{% endif %}
+    {% endfor %}
+    {% endif %}
+  </aside>
+
+  <section class="panel planner-week">
+    <header class="planner-nav">
+      <a class="btn small" href="/planner?week={{ offset - 1 }}" aria-label="Previous week">‹</a>
+      <a class="btn small" href="/planner">Today</a>
+      <a class="btn small" href="/planner?week={{ offset + 1 }}" aria-label="Next week">›</a>
+      <h2>{{ title }}</h2>
+      <a class="btn small" href="https://calendar.google.com/calendar/r/week" target="_blank" rel="noopener">Open Calendar</a>
+    </header>
+    {% if problem %}<p class="muted small-print">{{ problem }}</p>{% endif %}
+    {% if not calendars %}<p class="empty"><a href="/planner?view=settings">Add a calendar</a> to see your week.</p>
+    {% else %}
+    <div class="week-scroll">
+      <div class="week-grid">
+        <span></span>
+        {% for d in week.days %}<div class="week-day{% if d.today %} today{% endif %}"><small>{{ d.date.strftime("%a") }}</small><b>{{ d.date.day }}</b></div>{% endfor %}
+        {% if week.all_day %}
+        <span></span>
+        {% for d in week.days %}<div class="week-allday">{% for e in d.all_day %}<div class="event" style="--c: {{ e.colour }}" title="{{ e.title }} · {{ e.calendar }}">{{ e.title }}</div>{% endfor %}</div>{% endfor %}
+        {% endif %}
+        <div class="week-hours">{% for h in week.hours %}<span style="height: {{ week.hour_px }}px">{{ "%02d"|format(h) }}</span>{% endfor %}</div>
+        {% for d in week.days %}
+        <div class="week-col{% if d.today %} today{% endif %}" style="height: {{ week.hours|length * week.hour_px }}px; --hour: {{ week.hour_px }}px">
+          {% for e in d.timed %}
+          <div class="event" style="--c: {{ e.colour }}; top: {{ e.top }}px; height: {{ e.height }}px; left: {{ e.left }}%; width: {{ e.width }}%" title="{{ e.when }} {{ e.title }}{% if e.place %} · {{ e.place }}{% endif %} · {{ e.calendar }}">
+            <b>{{ e.title }}</b><span>{{ e.when }}</span>{% if e.place %}<span>{{ e.place }}</span>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="week-key">{% for name, colour in calendars %}<span style="--c: {{ colour }}">{{ name or "Calendar" }}</span>{% endfor %}</p>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

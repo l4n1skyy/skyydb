@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "skyyskin",
+  "version": "1.0",
+  "description": "A trimmed Google Calendar and Todoist styled like skyydb; Calendar can also copy bare event labels to a shared calendar",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://calendar.google.com/*",
+        "https://app.todoist.com/*"
+      ],
+      "js": [
+        "skin.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://calendar.google.com/*"
+      ],
+      "js": [
+        "shared-ui.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "palette.css",
+        "pixel.css",
+        "calendar.css",
+        "todoist.css",
+        "shared.css"
+      ],
+      "matches": [
+        "https://calendar.google.com/*",
+        "https://app.todoist.com/*"
+      ]
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqYHBT+HZxyq7dBrJ9GlgMa3hwUTJiqiRql+bbAQ3+Q78taNLfpU+UUK7kUIh54icNzn3Eb7zKEs8OfUrQy+omUNwMzbQKj1cfw3iSB6TW60jxuuv+YI0on+Wc3hcuEskQ0nBt+xQ/f3nTR6Ctpqb0KAikTW8XhkAoOoEVIIvY1G12OhIkQVcPRTpkO8GWOTjrKDm3Br8Pu5N4340033kx1sM+E+xIWgIiHUzMEZgPchTBKounJLJAIjbhRdYbhHlL5vIaJo4W6pC0I6ZK2Sbb9B5LXx45LW+mbxqm4VRRhvPawj2U39eqgRssQpD1MENifrQbUh4sX4jUgTD/ZtJgQIDAQAB",
+  "permissions": [
+    "storage",
+    "identity"
+  ],
+  "host_permissions": [
+    "https://www.googleapis.com/*",
+    "https://oauth2.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "shared.js",
+    "type": "module"
+  }
+}
