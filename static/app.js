@@ -499,7 +499,9 @@ function initPage() {
     const renumber = () => {
       const before = done[key()] || 0;
       [...setRows.children].forEach((row, i) => ($(".set-idx", row).textContent = before + i + 1));
-      const filled = $$("[name=reps]", setRows).filter((i) => i.value.trim()).length;
+      // Without any reps, every row counts as a set done
+      const withReps = $$("[name=reps]", setRows).filter((i) => i.value.trim()).length;
+      const filled = withReps || setRows.children.length;
       submit.textContent = filled > 1 ? `Log ${filled} sets` : "Log it";
     };
     const addSet = (r = "", w = "") => {

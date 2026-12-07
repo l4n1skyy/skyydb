@@ -1914,8 +1914,8 @@ async def workouts_log(request, datasette):
                     reps=",".join(r for r, _ in pairs), weight=",".join(w for _, w in pairs),
                     error="It needs an exercise. Reps (whole numbers above 0) and weights (0 or more) are optional.")
     # Rows with reps are the sets; a row left without reps (a spare one from "+ Add set") is ignored.
-    # No reps anywhere = one entry that marks it done, with the first weight given.
-    entries = [(r, w) for r, w in parsed if r is not None] or [(None, next((w for _, w in parsed if w), 0.0))]
+    # No reps anywhere = every row is a set done without counting (two rows = two sets), each with its own weight.
+    entries = [(r, w) for r, w in parsed if r is not None] or parsed or [(None, 0.0)]
     wo = datasette.get_database("workouts")
     # The notes go on the first set, so they show once
     await wo.execute_write_fn(lambda conn: conn.executemany(
@@ -1925,7 +1925,8 @@ async def workouts_log(request, datasette):
                          FROM sets s ORDER BY id DESC LIMIT 1""")
     reps_n, weight_n = entries[0]
     if reps_n is None:
-        msg = f"Logged {s['exercise']}" + (f" ({plain(weight_n)} kg)." if weight_n else ".")
+        msg = f"Logged {s['exercise']}" + (f" ({plain(weight_n)} kg)" if weight_n else "")
+        msg += f", {len(entries)} sets." if len(entries) > 1 else "."
     elif len(entries) == 1:
         msg = f"Logged {s['exercise']} set {s['n']}: {describe_sets(entries)}."
     else:
