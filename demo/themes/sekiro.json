@@ -1,0 +1,7 @@
+{
+  "red": "#e8604a", "peach": "#d27c48", "yellow": "#e6c07c", "green": "#a3b58a", "teal": "#8fb8ac",
+  "blue": "#7f9cc0", "lavender": "#cfa15a", "mauve": "#e05440", "pink": "#d88a98",
+  "text": "#ddd0bd", "subtext0": "#a29c94", "overlay2": "#878c96", "overlay0": "#5c626f",
+  "surface2": "#444956", "surface1": "#353945", "surface0": "#252831",
+  "base": "#121318", "mantle": "#0d0e12", "crust": "#08090c"
+}

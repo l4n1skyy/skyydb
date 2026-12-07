@@ -6,7 +6,7 @@ Choose what you like, leave what you dont 😛 also p.s. lowkey vibecoded but st
 
 ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook email, and strava. Api connection with wise and ibkr for investments. ZenQuotes api for cool quotes and stuff. And it talks to Obsidian: jot expenses in your daily notes, and your workout plans get copied into a note.
 
-**Try it:** [skyydb.vercel.app](https://skyydb.vercel.app) (made-up data, nothing you change is saved).
+**Try it:** [skyydb.vercel.app](https://skyydb.vercel.app) (made-up data, nothing you change is saved; the shiny button top right changes the theme).
 
 <div align="center">
   <h4>Built with ❤️ by <b>l4n1skyy</b></h4>
@@ -96,7 +96,7 @@ The features are `chinese` (the HSK page), `workouts`, `finance`, `work`, `elear
 skyydb install finance workouts chinese
 ```
 
-Only those get a database, a page and a spot on the dashboard. Leave the names out to install everything. Run it again any time to change the choice: the data of a feature you drop stays in its file, just hidden. `skyydb features` shows what's installed.
+Only those get a database, a page and a spot on the dashboard. Leave the names out to install everything. If you never run it, you get all of them except `planner`. Run it again any time to change the choice: the data of a feature you drop stays in its file, just hidden. `skyydb features` shows what's installed.
 
 ## Run it
 
@@ -156,7 +156,9 @@ Home's **Uni tasks** card lists the open tasks of your Todoist project called `u
 
 ## Planner
 
-A tab with your open Todoist tasks on the left (overdue, today, the next 7 days, the rest folded away) and a week of your calendars on the right. Tick a task to finish it, or add one the way you would in Todoist (`essay friday 5pm #uni`). Calendars are read-only. Leave `planner` out of `skyydb install` if you don't want it.
+A tab laid out like the two windows below: Todoist's Today on the left (what's due today or overdue, a list per project, the rest folded away) and a week of your calendars on the right. Tick a task to finish it, or add one under its project the way you would in Todoist (`essay friday 5pm p1`; with no date it's due today). Calendars are read-only, and Google's calendar feed doesn't say which events you coloured, so each calendar gets one colour.
+
+It isn't on until you ask for it: name it in `skyydb install`, with the others you want (`skyydb install finance workouts planner`).
 
 Set it up on **Planner → Settings**:
 
@@ -232,7 +234,7 @@ On **Workouts → Settings**, under **Plans in Obsidian**, give the path of a no
 
 ## The online demo
 
-[skyydb.vercel.app](https://skyydb.vercel.app) is the same app over made-up data: [`demo/seed.py`](demo/seed.py) builds the databases when it starts, and [`api/index.py`](api/index.py) serves them on Vercel with every change refused and nothing fetched. `vercel.json`, `requirements.txt` and `.vercelignore` are only for that.
+[skyydb.vercel.app](https://skyydb.vercel.app) is the same app over made-up data: [`demo/seed.py`](demo/seed.py) builds the databases when it starts, and [`api/index.py`](api/index.py) serves them on Vercel with every change refused and nothing fetched. It wears my desktop themes and a few others (`demo/themes`). `vercel.json`, `requirements.txt` and `.vercelignore` are only for that.
 
 ## Credits
 

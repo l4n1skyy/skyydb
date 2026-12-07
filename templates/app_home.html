@@ -131,7 +131,7 @@
     </div>
     <div class="actions">
       <a class="btn primary" href="{{ uni.url }}" target="_blank" rel="noopener">Open Todoist</a>
-      <a class="btn" href="/work">eLearn</a>
+      {% if not demo %}<a class="btn" href="/work">eLearn</a>{% endif %}
     </div>
     {% if 'work' in locked %}{{ cover('work') }}{% endif %}
   </aside>

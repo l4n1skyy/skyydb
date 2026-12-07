@@ -59,7 +59,7 @@ def installed():
     try:
         words = FEATURES_FILE.read_text().split()
     except OSError:
-        return ALL_FEATURES
+        return tuple(f for f in ALL_FEATURES if f != "planner")  # asked for by name
     words = ["thoughts" if w == "knowledge" else w for w in words]  # Thoughts used to be called Knowledge
     return tuple(f for f in ALL_FEATURES if f in words)
 

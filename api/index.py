@@ -24,6 +24,7 @@ for folder in ("plugins", "templates", "static"):
 shutil.copytree(ROOT / "schema", SITE / "schema")
 for name in ("datasette.yaml", "metadata.yaml"):
     shutil.copy(ROOT / name, SITE / name)
+shutil.copytree(ROOT / "demo" / "themes", SITE / "themes")
 seed(SITE)
 
 from datasette.app import Datasette  # noqa: E402

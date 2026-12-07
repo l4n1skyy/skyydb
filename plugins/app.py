@@ -21,6 +21,7 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from bisect import bisect_right
+from contextvars import ContextVar
 from datetime import date, datetime, timedelta, timezone
 from itertools import zip_longest
 from html import escape, unescape
@@ -51,7 +52,7 @@ def installed_features():
     try:
         words = (ROOT / "features").read_text().split()
     except OSError:
-        return ALL_FEATURES
+        return tuple(f for f in ALL_FEATURES if f != "planner")  # asked for by name
     words = ["thoughts" if w == "knowledge" else w for w in words]  # Thoughts used to be called Knowledge
     return tuple(f for f in ALL_FEATURES if f in words)
 
@@ -120,7 +121,18 @@ PALETTE_FILE = Path(os.environ.get("SKYYDB_PALETTE", "~/.config/skyydb/palette.j
 _PALETTE = {}
 
 
+# The demo's theme switcher: a few of my desktop themes and some others (demo/themes)
+DEMO_THEMES = {"blasphemous": "Blasphemous", "elden-ring": "Elden Ring", "sekiro": "Sekiro", "mocha": "Catppuccin Mocha",
+               "gruvbox": "Gruvbox", "rose-pine": "Rosé Pine", "nord": "Nord"}
+_demo_theme = ContextVar("demo_theme", default="blasphemous")
+
+
 def palette():
+    if DEMO:
+        try:
+            return json.loads((ROOT / "themes" / f"{_demo_theme.get()}.json").read_text())
+        except OSError:
+            return MOCHA
     try:
         stamp = PALETTE_FILE.stat().st_mtime
     except OSError:
@@ -178,6 +190,8 @@ def theme():
 
 
 def _ui_font():
+    if DEMO:  # a server has no desktop: the bundled Cozette (static/app.css)
+        return "cozette"
     try:
         out = subprocess.run(["fc-match", "-f", "%{family[0]}", "monospace"], capture_output=True, text=True, timeout=3)
         return out.stdout.strip()
@@ -199,6 +213,8 @@ def _logo_uri():
     """The top-bar logo as a data: URI, rebuilt only when the file changes. Inlined in the page, it is
     there from the first paint, so it no longer flashes away while the browser refetches it on every page."""
     f = PALETTE_FILE.with_name("logo.png")  # a theme's own logo, next to its palette file
+    if DEMO:
+        f = ROOT / "themes" / f"{_demo_theme.get()}.png"
     if not f.is_file():
         f = ROOT / "static" / "logo-small.png"
     stamp = f.stat().st_mtime
@@ -428,6 +444,9 @@ def asgi_wrapper(datasette):
             if DEMO and scope["type"] == "http" and scope["method"] not in ("GET", "HEAD"):
                 await demo_refusal(scope).asgi_send(send)
                 return
+            if DEMO and scope["type"] == "http":
+                chosen = Request(scope, receive).cookies.get("skyydb_theme")
+                _demo_theme.set(chosen if chosen in DEMO_THEMES else "blasphemous")
             path = scope.get("path", "").lower() if scope["type"] == "http" else ""
             page = page_of(path) if path else None
             if path == "/settings" or path.startswith("/settings/"):
@@ -465,8 +484,8 @@ async def render(datasette, request, template, **context):
     lock_on = bool(s["password"])  # Settings, and any locked page, are behind the password
     until = unlocked_until(datasette, request.cookies)
     nav = [dict(key=k, name=names[k], url=p["url"], locked=k in locked, icon=s["icons"].get(k, ""))
-           for k, p in ordered_pages(s) if page_installed(k) and k not in s["hidden"]]
-    context.update(demo=DEMO, features=FEATURES, theme=theme(), ui_font=UI_FONT, v=_asset_version(), logo_uri=_logo_uri(), msg=request.args.get("msg"),
+           for k, p in ordered_pages(s) if page_installed(k) and k not in s["hidden"] and not (DEMO and k == "work")]
+    context.update(demo=DEMO, demo_themes=DEMO_THEMES, demo_theme=_demo_theme.get(), features=FEATURES, theme=theme(), ui_font=UI_FONT, v=_asset_version(), logo_uri=_logo_uri(), msg=request.args.get("msg"),
                    error=request.args.get("error"), names=names, nav=nav, locked=locked, lock_on=lock_on, px=px,
                    any_open=lock_on and until is not None,
                    here=request.path + (f"?{request.query_string}" if request.query_string else ""))
@@ -914,6 +933,8 @@ def todoist_problem(e):
 
 async def todoist_uni():
     """{state: ok | no-token | error, tasks, url, error}: the cached answer, asked again after two minutes (half a minute after a failure)"""
+    if DEMO:
+        return dict(state="ok", tasks=demo_uni_tasks(), url=TODOIST_WEB, error="")
     token = todoist_token()
     if not token:
         return dict(state="no-token", tasks=[], url=TODOIST_WEB, error="")
@@ -961,8 +982,8 @@ async def todoist_save(request, datasette):
 # tasks through Todoist's API (the same token as Home's uni tasks; ticking and adding work),
 # calendars read-only from their private iCal addresses.
 CALENDARS_FILE = Path.home() / ".config" / "skyydb" / "calendars"
-CALENDAR_COLOURS = ["mauve", "blue", "peach", "green", "pink", "teal", "yellow", "red"]
-HOUR_PX = 44
+CALENDAR_COLOURS = ["peach", "teal", "pink", "green", "blue", "mauve", "yellow", "red"]
+HOUR_PX = 48
 _PLANNER_TASKS = dict(at=0.0, token="", tasks=None, error="")
 _ICS = {}  # address -> (when, text, error)
 
@@ -1095,25 +1116,30 @@ def occurrences(events, first, last):
                 starts = [s for s in (f.date() if all_day else f for f in found) if s not in skip]
             title = ics_text(e.get("SUMMARY", [("", {})])[0][0]).strip() or "(no title)"
             place = ics_text(e.get("LOCATION", [("", {})])[0][0]).strip()
+            own = e.get("COLOR", [("", {})])[0][0].strip()
+            own = own if re.fullmatch(r"[a-zA-Z]+", own) else ""
             for s in starts:
                 end = s + length
                 if all_day:
                     if s <= last and end > first:
-                        yield s, end, title, place
+                        yield s, end, title, place, own
                 elif s < hi and (end > lo or s >= lo):
-                    yield s.astimezone(), end.astimezone(), title, place
+                    yield s.astimezone(), end.astimezone(), title, place, own
         except (KeyError, ValueError, TypeError):
             continue  # one odd event shouldn't hide the rest
 
 
 def week_view(calendars, monday):
-    """The seven days from monday: all-day events and timed ones placed in their column.
-    calendars: [(name, colour, [(start, end, title, place)])]"""
+    """The seven days from monday, laid out as Google Calendar does it: all-day events on
+    top, timed ones placed by the hour, a later overlapping one stacked over the earlier.
+    calendars: [(name, colour, [(start, end, title, place, own colour or "")])]"""
+    now = datetime.now().astimezone()
     days = [monday + timedelta(days=i) for i in range(7)]
     columns = [dict(date=d, today=d == date.today(), all_day=[], timed=[]) for d in days]
+    clock = lambda t, half=True: f"{t.hour % 12 or 12}{f':{t.minute:02d}' if t.minute else ''}{('am' if t.hour < 12 else 'pm') if half else ''}"
     for name, colour, found in calendars:
-        for start, end, title, place in found:
-            common = dict(title=title, place=place, calendar=name, colour=colour)
+        for start, end, title, place, *own in found:
+            common = dict(title=title, place=place, calendar=name, colour=colour, fill=own[0] if own else "")
             if not isinstance(start, datetime):
                 for col in columns:
                     if start <= col["date"] < end:
@@ -1124,62 +1150,77 @@ def week_view(calendars, monday):
                 a = (start - midnight).total_seconds() / 60
                 b = (end - midnight).total_seconds() / 60
                 if a < 1440 and (b > 0 or a >= 0):
-                    when = f"{start:%H:%M}–{end:%H:%M}" if end > start else f"{start:%H:%M}"
-                    col["timed"].append(dict(common, a=max(a, 0), b=min(max(b, a + 30), 1440), when=when))
+                    when = f"{clock(start, (start.hour < 12) != (end.hour < 12))} – {clock(end)}" if end > start else clock(start)
+                    col["timed"].append(dict(common, a=max(a, 0), b=min(max(b, a + 30), 1440), when=when, past=end < now))
     timed = [e for col in columns for e in col["timed"]]
     first = min([8] + [int(e["a"] // 60) for e in timed])
     last = max([20] + [ceil(e["b"] / 60) for e in timed])
     for col in columns:
         col["timed"].sort(key=lambda e: (e["a"], -e["b"]))
-        group, ends, reach = [], [], 0
-        for e in col["timed"] + [None]:
-            if e is None or (group and e["a"] >= reach):  # events that overlap share the width
-                for g in group:
-                    g["left"], g["width"] = 100 * g["lane"] / len(ends), 100 / len(ends)
-                group, ends = [], []
-            if e is None:
-                break
-            lane = next((i for i, end in enumerate(ends) if end <= e["a"]), len(ends))
-            ends[lane:lane + 1] = [e["b"]]
-            e["lane"], reach = lane, e["b"] if not group else max(reach, e["b"])
-            group.append(e)
+        placed = []
         for e in col["timed"]:
+            under = [o for o in placed if o["b"] > e["a"]]
+            e["left"], e["width"], e["z"] = 0, 100, len(under) + 1
+            if under:
+                o = under[-1]
+                if e["a"] - o["a"] < 60:  # starting together: share the width, a little overlapped
+                    e["left"], o["width"] = o["left"] + (100 - o["left"]) / 2, min(o["width"], (100 - o["left"]) * 0.85)
+                else:
+                    e["left"] = o["left"] + 4
+                e["width"] = 100 - e["left"]
+            placed.append(e)
             e["top"] = (e["a"] - first * 60) * HOUR_PX / 60
-            e["height"] = (e["b"] - e["a"]) * HOUR_PX / 60
-    return dict(days=columns, hours=list(range(first, last)), hour_px=HOUR_PX,
-                all_day=any(col["all_day"] for col in columns))
+            e["height"] = (e["b"] - e["a"]) * HOUR_PX / 60 - 2
+        minutes = now.hour * 60 + now.minute - first * 60
+        col["now"] = minutes * HOUR_PX / 60 if col["today"] and 0 <= minutes <= (last - first) * 60 else None
+    offset = now.utcoffset().total_seconds() / 3600
+    ends = days[0], days[-1]
+    month = f"{ends[0]:%B %Y}" if ends[0].month == ends[1].month else \
+        f"{ends[0]:%b}{f' {ends[0].year}' if ends[0].year != ends[1].year else ''} – {ends[1]:%b %Y}"
+    return dict(days=columns, hours=[(h, f"{h % 12 or 12} {'AM' if h < 12 else 'PM'}") for h in range(first, last)],
+                hour_px=HOUR_PX, month=month, zone=f"GMT{offset:+g}")
 
 
 def demo_calendars(monday):
     """Made-up events for the demo and the screenshots"""
-    def at(day, hour, minute=0, length=60, title="", place=""):
+    def at(day, hour, minute=0, length=60, title="", place="", fill=""):
         start = datetime.combine(monday + timedelta(days=day), datetime.min.time()).replace(hour=hour, minute=minute).astimezone()
-        return start, start + timedelta(minutes=length), title, place
+        return start, start + timedelta(minutes=length), title, place, fill
 
     def all_day(day, title):
         return monday + timedelta(days=day), monday + timedelta(days=day + 1), title, ""
 
+    gold = palette()["yellow"]
     return [
-        ("Classes", [at(0, 9, length=120, title="Databases (L)", place="Hall 2"), at(2, 14, length=120, title="Algorithms (P)", place="Lab 4"),
-                     at(3, 10, length=120, title="Networks (L)", place="Hall 1"), at(1, 11, length=90, title="Statistics (T)", place="Room 12")]),
-        ("Work", [at(1, 14, length=180, title="Shift", place="Library desk"), at(4, 14, length=180, title="Shift", place="Library desk")]),
-        ("Life", [at(0, 18, length=90, title="Climbing"), at(3, 18, 30, 60, title="Run club"), at(5, 11, length=120, title="Brunch"),
-                  at(2, 14, 30, 60, title="Call home"), all_day(4, "Assignment due"), all_day(6, "Rest day")]),
+        ("Classes", [at(0, 8, length=120, title="DATABASES (L)", place="Hall 2", fill=gold), at(0, 10, length=120, title="ALGORITHMS (P)", place="Computing Lab 4"),
+                     at(1, 10, length=120, title="STATISTICS (T)", place="Room 12"), at(1, 14, length=120, title="NETWORKS (L)", place="Lecture Theatre 1", fill=gold),
+                     at(2, 10, length=120, title="DATABASES (P)", place="Computing Lab 1"), at(3, 14, length=120, title="ALGORITHMS (L)", place="Hall 1", fill=gold)]),
+        ("Work", [at(2, 9, length=540, title="Work (Library)", place="Front desk"), at(3, 9, length=540, title="Work (Library)", place="Front desk")]),
+        ("Life", [at(0, 8, 30, 90, title="Gym"), at(1, 14, 30, 150, title="Group study"), at(4, 9, 30, 360, title="Hack day"),
+                  at(4, 17, 45, 75, title="Club meeting"), at(5, 11, length=120, title="Brunch"), all_day(4, "Assignment due")]),
     ]
 
 
 def demo_tasks():
-    def task(i, title, days, priority=4, due_time=""):
+    def task(i, title, days, priority=4, project="Inbox", due_time=""):
         due = (date.today() + timedelta(days=days)).isoformat() if days is not None else None
-        return dict(id=str(i), title=title, priority=priority, due=due, due_time=due_time, days_left=days, url=TODOIST_WEB)
+        return dict(id=str(i), title=title, priority=priority, due=due, due_time=due_time, days_left=days, url=TODOIST_WEB,
+                    project=project, project_id=project)
 
-    return [task(1, "Return library book", -1, 2), task(2, "Finish the lab report", 0, 1, "17:00"), task(3, "Buy oat milk", 0),
-            task(4, "Revise 10 HSK words", 0, 3), task(5, "Draft the group slides", 2, 2), task(6, "Book a dentist visit", 5),
-            task(7, "Sort the photo folder", None)]
+    return [task(1, "oat milk", 0), task(2, "toothpaste", 0), task(3, "return library book", -8, project="Tasks"),
+            task(4, "back up photos", -8, project="Tasks"), task(5, "Algorithms Quiz", 0, 1, "Uni"),
+            task(6, "Group Project Presentation", 0, 2, "Uni"), task(7, "Read chapter 6", 3, project="Uni"),
+            task(8, "Book a dentist visit", None, project="Tasks")]
+
+
+def demo_uni_tasks():
+    return [t for t in demo_tasks() if t["project"] == "Uni"]
 
 
 def fetch_planner_tasks(token):
-    return [todoist_task(t) for t in _todoist_all(token, "/tasks")]
+    names = {p["id"]: p["name"] for p in _todoist_all(token, "/projects")}
+    return [dict(todoist_task(t), project_id=t.get("project_id", ""), project=names.get(t.get("project_id"), "Inbox"))
+            for t in _todoist_all(token, "/tasks")]
 
 
 async def planner_tasks():
@@ -1199,14 +1240,17 @@ async def planner_tasks():
     return dict(state="ok", tasks=_PLANNER_TASKS["tasks"] or [], error=_PLANNER_TASKS["error"])
 
 
-def task_groups(tasks):
-    tasks = sorted(tasks, key=lambda t: (t["due"] or "9999", t["due_time"] or "99", t["priority"]))
-    left = lambda test: [t for t in tasks if test(t["days_left"])]
-    return [(name, found, folded) for name, found, folded in (
-        ("Overdue", left(lambda d: d is not None and d < 0), False),
-        ("Today", left(lambda d: d == 0), False),
-        ("Next 7 days", left(lambda d: d is not None and 0 < d <= 7), False),
-        ("Later or no date", left(lambda d: d is None or d > 7), True)) if found]
+def planner_lists(tasks):
+    """Like Todoist's Today: what's due today or overdue, a list per project; then the rest"""
+    tasks = sorted((dict(t, short=short_due(t["due"]) if t["due"] else "") for t in tasks),
+                   key=lambda t: (t["due"] or "9999", t["due_time"] or "99", t["priority"]))
+    lists = {}
+    for t in tasks:
+        if t["days_left"] is not None and t["days_left"] <= 0:
+            lists.setdefault((t["project"] != "Inbox", t["project"].lower(), t["project"], t["project_id"]), []).append(t)
+    today = [dict(name=name, id=pid, tasks=found) for (_, _, name, pid), found in sorted(lists.items())]
+    later = [t for t in tasks if t["days_left"] is None or t["days_left"] > 0]
+    return today, later
 
 
 async def planner(request, datasette):
@@ -1233,9 +1277,9 @@ async def planner(request, datasette):
     colours = [palette()[c] for c in CALENDAR_COLOURS]
     calendars = [(name, colours[i % len(colours)], events) for i, (name, events) in enumerate(found)]
     tasks = await planner_tasks()
+    lists, later = planner_lists(tasks["tasks"])
     ctx.update(week=week_view(calendars, monday), offset=offset, calendars=[(n, c) for n, c, _ in calendars],
-               title=f"{short_due(monday.isoformat())} – {short_due(sunday.isoformat())}", problem=problem,
-               tasks=tasks, groups=task_groups(tasks["tasks"]))
+               problem=problem, tasks=tasks, lists=lists, later=later, due_today=sum(len(x["tasks"]) for x in lists))
     return await render(datasette, request, "app_planner.html", **ctx)
 
 
@@ -1243,16 +1287,16 @@ def todoist_post(token, path, body=None):
     request = urllib.request.Request(f"{TODOIST_API}{path}", data=json.dumps(body or {}).encode(), method="POST",
                                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": "skyydb"})
     with urllib.request.urlopen(request, timeout=8) as response:
-        response.read()
+        return json.loads(response.read() or "null")
 
 
-async def planner_change(path, body, done):
+async def planner_change(call, done):
     token = todoist_token()
     if not token:
         return back("/planner", view="settings", error="Connect Todoist first.")
     try:
-        await asyncio.to_thread(todoist_post, token, path, body)
-    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        await asyncio.to_thread(call, token)
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
         return back("/planner", error=todoist_problem(e))
     _PLANNER_TASKS["at"] = _TODOIST["at"] = 0.0
     _PLANNER_TASKS["tasks"] = _TODOIST["tasks"] = None
@@ -1260,11 +1304,24 @@ async def planner_change(path, body, done):
 
 
 async def planner_add(request, datasette):
-    """Todoist's quick add: "essay friday 5pm #uni p1" works as it does there"""
+    """Todoist's quick add ("essay friday 5pm p1"). From a project's own "Add task" it goes
+    into that project, due today unless you said when."""
     if request.method != "POST":
         return back("/planner")
-    text = (await request.post_vars()).get("text", "").strip()
-    return await planner_change("/tasks/quick", {"text": text}, "Added.") if text else back("/planner")
+    form = await request.post_vars()
+    text, project = form.get("text", "").strip(), form.get("project", "")
+    if not text:
+        return back("/planner")
+
+    def add(token):
+        task = todoist_post(token, "/tasks/quick", {"text": text})
+        if project and re.fullmatch(r"[A-Za-z0-9_-]+", project):
+            if "#" not in text and task.get("project_id") != project:
+                todoist_post(token, f"/tasks/{task['id']}/move", {"project_id": project})
+            if not task.get("due"):
+                todoist_post(token, f"/tasks/{task['id']}", {"due_string": "today"})
+
+    return await planner_change(add, "Added.")
 
 
 async def planner_done(request, datasette):
@@ -1273,7 +1330,7 @@ async def planner_done(request, datasette):
     task = (await request.post_vars()).get("id", "")
     if not re.fullmatch(r"[A-Za-z0-9_-]+", task):
         return back("/planner")
-    return await planner_change(f"/tasks/{task}/close", None, "Done.")
+    return await planner_change(lambda token: todoist_post(token, f"/tasks/{task}/close"), "Done.")
 
 
 async def planner_token(request, datasette):
@@ -4791,6 +4848,9 @@ async def datasette_css(request, datasette):
     colours = {**palette(), **theme()["vars"]}
     css = ":root {\n" + "".join(f"  --{k}: {v};\n" for k, v in colours.items()) + "}\n"
     css += (ROOT / "static" / "datasette.css").read_text()
+    if DEMO:
+        css += '\n@font-face { font-family: "cozette"; src: url("/static/fonts/cozette/CozetteVector.ttf"); }\n' \
+               'body, body *:not(svg, svg *) { font-family: "cozette", monospace !important; }\n'
     return Response(css, content_type="text/css; charset=utf-8", headers={"cache-control": "no-store"})
 
 

@@ -45,12 +45,32 @@ html { background: var(--bg); scrollbar-gutter: stable; }
   })();
   </script>
   <div class="top-right">
+    {% if demo %}
+    <details class="theme-menu">
+      <summary class="shiny" title="Change the theme">Theme: <b>{{ demo_themes[demo_theme] }}</b></summary>
+      <div class="theme-list">
+        {% for key, name in demo_themes.items() %}<button type="button" data-theme="{{ key }}"{% if key == demo_theme %} aria-current="true"{% endif %}>{{ name }}</button>{% endfor %}
+      </div>
+    </details>
+    {% endif %}
     <button type="button" class="top-link help-link" title="Keys (?)" aria-label="Keys" aria-haspopup="dialog"></button>
     {% if any_open %}<form method="post" action="/lock"><input type="hidden" name="next" value="{{ here }}"><button class="top-link lock-again" title="Lock the locked pages again">Lock</button></form>
     {% elif locked %}<a class="top-link unlock-link" href="/?unlock={{ here|urlencode }}" title="Type the password to open the locked pages">Unlock</a>{% endif %}
     <a class="top-link settings-link" href="/settings"{% if page == "settings" %} aria-current="page"{% endif %}>Settings</a>
   </div>
 </header>
+{% if demo %}
+<style>code, kbd { font-family: var(--ui-font); }</style>
+<script>
+document.addEventListener("click", (e) => {
+  const pick = e.target.closest(".theme-list button");
+  if (pick) {
+    document.cookie = `skyydb_theme=${pick.dataset.theme}; path=/; max-age=31536000; samesite=lax`;
+    location.reload();
+  } else if (!e.target.closest(".theme-menu")) document.querySelector(".theme-menu[open]")?.removeAttribute("open");
+});
+</script>
+{% endif %}
 <main>
 {% if demo %}<p class="demo-note">Demo with made-up data. Click around: nothing you change is saved. <a href="https://github.com/l4n1skyy/skyydb">Get skyydb</a></p>{% endif %}
 {% if msg %}<p class="flash" role="status">{{ msg }}</p>{% endif %}

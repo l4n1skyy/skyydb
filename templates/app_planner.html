@@ -1,20 +1,16 @@
-{# Planner (plugins/app.py: planner): Todoist's open tasks beside a week of your calendars #}
+{# Planner (plugins/app.py: planner): Todoist's Today beside a week of your calendars, shaped like
+   the two real windows (skyyskin/) #}
 {% extends "app_base.html" %}
 {% block title %}{{ names.planner }}{% endblock %}
 {% block main %}
+{% if view == "settings" %}
 <div class="page-head">
   <h1>{{ names.planner }}</h1>
   <nav class="tabs" aria-label="Planner">
-    <div class="tab-group">
-      <a href="/planner"{% if view == "week" %} aria-current="page"{% endif %}>Week</a>
-    </div>
-    <div class="tab-group">
-      <a href="/planner?view=settings"{% if view == "settings" %} aria-current="page"{% endif %}>Settings</a>
-    </div>
+    <div class="tab-group"><a href="/planner">Week</a></div>
+    <div class="tab-group"><a href="/planner?view=settings" aria-current="page">Settings</a></div>
   </nav>
 </div>
-
-{% if view == "settings" %}
 <div class="planner-settings">
   <section class="panel">
     <h2>Todoist</h2>
@@ -40,71 +36,84 @@
   </section>
 </div>
 {% else %}
+{% macro add_task(project) %}
+<details class="td-add">
+  <summary>Add task</summary>
+  <form method="post" action="/planner/add" autocomplete="off">
+    <input type="hidden" name="project" value="{{ project }}">
+    <input name="text" required placeholder="essay friday 5pm" aria-label="New task">
+    <button class="btn primary small">Add</button>
+  </form>
+</details>
+{% endmacro %}
+{% macro task_rows(found) %}
+<ul>
+  {% for t in found %}
+  <li class="p{{ t.priority }}">
+    <form method="post" action="/planner/done"><input type="hidden" name="id" value="{{ t.id }}"><button class="done-box" title="Done" aria-label="Done: {{ t.title }}"></button></form>
+    <div class="td-task">
+      <a href="{{ t.url }}" target="_blank" rel="noopener">{{ t.title }}</a>
+      <span class="td-meta">
+        {% if t.due %}<span class="td-due {{ 'over' if t.days_left < 0 else 'now' if t.days_left == 0 else '' }}">{% if t.days_left == 0 %}Today{% else %}{{ t.short }}{% endif %}{% if t.due_time %} {{ t.due_time }}{% endif %}</span>{% else %}<span></span>{% endif %}
+        <span class="td-project">{{ t.project }} <i>#</i></span>
+      </span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
 <div class="planner">
-  <aside class="panel planner-tasks">
+  <aside class="td">
+    <h1><i class="cal-icon" aria-hidden="true">{{ week.days|selectattr("today")|map(attribute="date")|map(attribute="day")|first }}</i> Today</h1>
     {% if tasks.state == "no-token" %}
     <p class="empty"><a href="/planner?view=settings">Connect Todoist</a> to see your tasks.</p>
     {% else %}
-    <form class="unlock-row" method="post" action="/planner/add" autocomplete="off">
-      <input name="text" required placeholder="Add: essay friday 5pm" aria-label="Add a task">
-      <button class="btn primary">Add</button>
-    </form>
+    <p class="td-count">{{ due_today }} task{{ "s" if due_today != 1 }}</p>
     {% if tasks.error %}<p class="muted small-print">{{ tasks.error }}</p>{% endif %}
-    {% macro task_list(found) %}
-    <ul class="planner-list">
-      {% for t in found %}
-      <li class="p{{ t.priority }}">
-        <form method="post" action="/planner/done"><input type="hidden" name="id" value="{{ t.id }}"><button class="done-box" title="Done" aria-label="Done: {{ t.title }}"></button></form>
-        <div>
-          <a href="{{ t.url }}" target="_blank" rel="noopener">{{ t.title }}</a>
-          {% if t.due %}<span class="meta{% if t.days_left < 0 %} over-text{% endif %}">{{ t.due|nice_date }}{% if t.due_time %} {{ t.due_time }}{% endif %}</span>{% endif %}
-        </div>
-      </li>
-      {% endfor %}
-    </ul>
-    {% endmacro %}
-    {% for name, found, folded in groups %}
-      {% if folded %}<details><summary class="muted">{{ name }} ({{ found|length }})</summary>{{ task_list(found) }}</details>
-      {% else %}<h2>{{ name }}</h2>{{ task_list(found) }}{% endif %}
-    {% else %}{% if not tasks.error %}<p class="empty">Nothing to do.</p>{% endif %}
+    {% for list in lists %}
+    <section><h2>{{ list.name }}</h2>{{ task_rows(list.tasks) }}{{ add_task(list.id) }}</section>
+    {% else %}
+    <section><h2>Inbox</h2>{{ add_task("") }}</section>
     {% endfor %}
+    {% if later %}<details class="td-later"><summary>Later or no date ({{ later|length }})</summary><section>{{ task_rows(later) }}</section></details>{% endif %}
     {% endif %}
   </aside>
 
-  <section class="panel planner-week">
-    <header class="planner-nav">
-      <a class="btn small" href="/planner?week={{ offset - 1 }}" aria-label="Previous week">‹</a>
-      <a class="btn small" href="/planner">Today</a>
-      <a class="btn small" href="/planner?week={{ offset + 1 }}" aria-label="Next week">›</a>
-      <h2>{{ title }}</h2>
-      <a class="btn small" href="https://calendar.google.com/calendar/r/week" target="_blank" rel="noopener">Open Calendar</a>
+  <div class="gc">
+    <header class="gc-nav">
+      <a class="btn" href="/planner">Today</a>
+      <a class="gc-arrow" href="/planner?week={{ offset - 1 }}" aria-label="Previous week">‹</a>
+      <a class="gc-arrow" href="/planner?week={{ offset + 1 }}" aria-label="Next week">›</a>
+      <h2>{{ week.month }}</h2>
+      <a class="btn primary" href="https://calendar.google.com/calendar/r/week" target="_blank" rel="noopener">Open Calendar</a>
+      <a class="btn" href="/planner?view=settings">Settings</a>
     </header>
-    {% if problem %}<p class="muted small-print">{{ problem }}</p>{% endif %}
-    {% if not calendars %}<p class="empty"><a href="/planner?view=settings">Add a calendar</a> to see your week.</p>
-    {% else %}
-    <div class="week-scroll">
-      <div class="week-grid">
-        <span></span>
-        {% for d in week.days %}<div class="week-day{% if d.today %} today{% endif %}"><small>{{ d.date.strftime("%a") }}</small><b>{{ d.date.day }}</b></div>{% endfor %}
-        {% if week.all_day %}
-        <span></span>
-        {% for d in week.days %}<div class="week-allday">{% for e in d.all_day %}<div class="event" style="--c: {{ e.colour }}" title="{{ e.title }} · {{ e.calendar }}">{{ e.title }}</div>{% endfor %}</div>{% endfor %}
-        {% endif %}
-        <div class="week-hours">{% for h in week.hours %}<span style="height: {{ week.hour_px }}px">{{ "%02d"|format(h) }}</span>{% endfor %}</div>
-        {% for d in week.days %}
-        <div class="week-col{% if d.today %} today{% endif %}" style="height: {{ week.hours|length * week.hour_px }}px; --hour: {{ week.hour_px }}px">
-          {% for e in d.timed %}
-          <div class="event" style="--c: {{ e.colour }}; top: {{ e.top }}px; height: {{ e.height }}px; left: {{ e.left }}%; width: {{ e.width }}%" title="{{ e.when }} {{ e.title }}{% if e.place %} · {{ e.place }}{% endif %} · {{ e.calendar }}">
-            <b>{{ e.title }}</b><span>{{ e.when }}</span>{% if e.place %}<span>{{ e.place }}</span>{% endif %}
+    <section class="gc-panel">
+      {% if problem %}<p class="muted small-print">{{ problem }}</p>{% endif %}
+      {% if not calendars %}<p class="empty"><a href="/planner?view=settings">Add a calendar</a> to see your week.</p>
+      {% else %}
+      <div class="gc-scroll">
+        <div class="gc-grid">
+          <a class="gc-create" href="https://calendar.google.com/calendar/r/eventedit" target="_blank" rel="noopener" title="New event" aria-label="New event">+</a>
+          {% for d in week.days %}<div class="gc-day{% if d.today %} today{% endif %}"><small>{{ d.date.strftime("%a")|upper }}</small><b>{{ d.date.day }}</b></div>{% endfor %}
+          <span class="gc-zone">{{ week.zone }}</span>
+          {% for d in week.days %}<div class="gc-allday">{% for e in d.all_day %}<div class="gc-event" style="--c: {{ e.colour }}" title="{{ e.title }} · {{ e.calendar }}">{{ e.title }}</div>{% endfor %}</div>{% endfor %}
+          <div class="gc-hours">{% for h, label in week.hours %}<span style="height: {{ week.hour_px }}px">{{ label }}</span>{% endfor %}</div>
+          {% for d in week.days %}
+          <div class="gc-col" style="height: {{ week.hours|length * week.hour_px }}px; --hour: {{ week.hour_px }}px">
+            {% for e in d.timed %}
+            <div class="gc-event{% if e.fill %} filled{% endif %}{% if e.past %} past{% endif %}" style="--c: {{ e.colour }};{% if e.fill %} --fill: {{ e.fill }};{% endif %} top: {{ e.top }}px; height: {{ e.height }}px; left: {{ e.left }}%; width: {{ e.width }}%; z-index: {{ e.z }}" title="{{ e.when }} {{ e.title }}{% if e.place %} · {{ e.place }}{% endif %} · {{ e.calendar }}">
+              <span>{{ e.title }}</span><span>{{ e.when }}</span>{% if e.place %}<span>{{ e.place }}</span>{% endif %}
+            </div>
+            {% endfor %}
+            {% if d.now is not none %}<i class="gc-now" style="top: {{ d.now }}px"></i>{% endif %}
           </div>
           {% endfor %}
         </div>
-        {% endfor %}
       </div>
-    </div>
-    <p class="week-key">{% for name, colour in calendars %}<span style="--c: {{ colour }}">{{ name or "Calendar" }}</span>{% endfor %}</p>
-    {% endif %}
-  </section>
+      {% endif %}
+    </section>
+  </div>
 </div>
 {% endif %}
 {% endblock %}

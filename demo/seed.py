@@ -13,7 +13,8 @@ from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FEATURES = ("chinese", "workouts", "finance", "quotes", "thoughts", "planner")
+FEATURES = ("chinese", "workouts", "finance", "work", "quotes", "thoughts", "planner")
+MENU = ["home", "finance", "workouts", "work", "chinese", "thoughts", "quotes", "planner"]
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 WORDS = [("你好", "nǐ hǎo", "hello", 1), ("谢谢", "xièxie", "thank you", 1), ("学习", "xuéxí", "to study", 1), ("朋友", "péngyou", "friend", 1),
@@ -155,7 +156,8 @@ def seed(folder):
         raise SystemExit(f"{folder} already has databases; give an empty folder.")
     today, rng = date.today(), random.Random(7)
     (folder / "features").write_text("\n".join(FEATURES) + "\n")
-    (folder / "settings.json").write_text(json.dumps({"icons": {}}) + "\n")
+    (folder / "settings.json").write_text(json.dumps({"order": MENU}) + "\n")
+    open_db(folder, "work").close()
     for fill in (chinese, workouts, finance, quotes, thoughts):
         conn = open_db(folder, fill.__name__)
         with conn:
