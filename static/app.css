@@ -1397,18 +1397,13 @@ svg.pxi { width: 0.9167em; height: 0.9167em; display: inline-block; vertical-ali
 .an-refresh .refresh-status { white-space: nowrap; }
 .an-refresh .refresh-status .bad { color: var(--danger); }
 
-/* --- Planner: Todoist's Today beside the week, shaped like the two real windows ---- */
+/* --- Planner: Todoist's Today beside the week, in the app's own panels -------------- */
 
-main:has(.planner) { max-width: none; padding: 12px; }
-.planner { display: grid; grid-template-columns: minmax(260px, 25%) minmax(0, 1fr); gap: 12px; align-items: start; }
+.planner { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; align-items: start; }
 .planner ul { list-style: none; margin: 0; padding: 0; }
-.td { padding: 8px 4px; font-size: 13px; }
-.td h1 { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: normal; }
-.cal-icon { width: 22px; height: 22px; border: 2px solid var(--accent); border-radius: 5px; color: var(--accent); font: normal 11px/18px var(--ui-font); text-align: center; }
-.td-count { margin: 8px 0 16px; color: var(--muted); }
-.td-count::before { content: "\f00c"; font-family: "cozette"; margin-right: 8px; }
-.td section { margin-bottom: 24px; padding: 8px 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
-.td section h2 { margin: 0; padding: 6px 10px 12px; border-bottom: 1px solid var(--border); font-weight: normal; }
+.td h2, .gc-nav h2 { font-size: 1.4rem; margin: 0; }
+.td section { margin-top: 20px; }
+.td h3 { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .td li { --c: var(--muted); display: flex; gap: 10px; padding: 9px 8px; border-left: 3px solid var(--c); border-bottom: 1px solid var(--border); }
 .td li:hover { background: var(--surface-2); }
 .td li.p1 { --c: var(--danger); }
@@ -1418,30 +1413,26 @@ main:has(.planner) { max-width: none; padding: 12px; }
 .done-box:hover { border-color: var(--accent); background: var(--accent); }
 .td-task { flex: 1; min-width: 0; }
 .td-task a { text-decoration: none; overflow-wrap: anywhere; }
-.td-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.td-due { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--muted); }
 .td-due.now { color: var(--good); }
 .td-due.over { color: var(--danger); }
-.td-project i { font-style: normal; color: var(--series-3); }
-.td-add summary, .td-later > summary { cursor: pointer; list-style: none; color: var(--muted); }
-.td-add summary { display: flex; align-items: center; gap: 10px; padding: 10px 8px 2px; }
-.td-add summary::before { content: "+"; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); line-height: 15px; text-align: center; }
-.td-add form { display: flex; gap: 8px; padding: 10px 4px 0; }
+.td-add summary, .td-later > summary { cursor: pointer; list-style: none; color: var(--muted); font-size: 0.9rem; }
+.td-add summary { padding: 8px 0 0; }
+.td-add summary::before { content: "+ "; color: var(--accent); }
+.td-add form { display: flex; gap: 8px; padding-top: 8px; }
 .td-add input { flex: 1; min-width: 0; }
-.td-later > summary { padding: 0 8px 10px; }
-.gc { min-width: 0; font-size: 13px; }
-.gc-nav { display: flex; align-items: center; gap: 12px; padding: 4px 8px 12px; }
-.gc-nav h2 { margin: 0 auto 0 12px; font-weight: normal; font-size: 17px; }
-.gc-arrow { padding: 0 8px; font-size: 26px; line-height: 30px; color: var(--muted); text-decoration: none; }
-.gc-arrow:hover { color: var(--text); }
-.gc-panel { padding: 8px 12px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.td-later { margin-top: 20px; }
+.gc { min-width: 0; }
+.gc-nav { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+.gc-nav h2 { margin-right: auto; }
+.gc-nav .primary { margin-left: 8px; }
 .gc-scroll { overflow-x: auto; }
-.gc-grid { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); min-width: 700px; }
-.gc-create { align-self: center; justify-self: center; width: 46px; height: 46px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 26px; line-height: 44px; text-align: center; text-decoration: none; }
-.gc-day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; }
-.gc-day small { font-size: 12px; color: var(--muted); }
-.gc-day b { width: 46px; border: 1px solid transparent; border-radius: 8px; font-size: 26px; font-weight: normal; line-height: 38px; text-align: center; }
-.gc-day.today b { background: var(--surface-2); border-color: var(--accent); color: var(--accent); }
-.gc-zone, .gc-hours span { font-size: 12px; color: var(--muted); text-align: right; padding-right: 10px; }
+.gc-grid { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); min-width: 700px; }
+.gc-day { display: flex; flex-direction: column; align-items: center; margin: 0 3px 6px; padding: 6px 0; border: 1px solid transparent; border-radius: 8px; line-height: 1.25; }
+.gc-day small { font-size: 0.8rem; color: var(--muted); }
+.gc-day b { font-size: 1.4rem; }
+.gc-day.today { background: var(--surface-2); border-color: var(--accent); color: var(--accent); }
+.gc-zone, .gc-hours span { font-size: 0.75rem; color: var(--muted); text-align: right; padding-right: 10px; }
 .gc-zone { align-self: center; }
 .gc-allday { min-height: 28px; padding: 2px 6px 6px 0; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gc-hours span { display: block; transform: translateY(-9px); }
