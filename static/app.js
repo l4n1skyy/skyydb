@@ -447,7 +447,7 @@ function initPage() {
 
     async function move(ids, to) {
       const body = new URLSearchParams({ ids: ids.join(","), to });
-      const res = await fetch("/hsk/move", { method: "POST", body, headers: { Accept: "application/json" } });
+      const res = await fetch("/language/move", { method: "POST", body, headers: { Accept: "application/json" } });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error);
       for (const [status, n] of Object.entries(data.counts)) {
@@ -709,8 +709,8 @@ initPage();
 // The top bar and background stay put; only <main> is swapped for the next page's, so the
 // window never goes blank in between. Anything that isn't a plain page falls back to a normal load.
 
-// The app's own pages (Home, /hsk, /finance, ...), which swap in place; Datasette's raw pages (/finance-db/...) load whole
-const isPage = (url) => url.origin === location.origin && /^\/(hsk|workouts|finance|quotes|thoughts|work|settings)?(\/|$)/i.test(url.pathname);
+// The app's own pages (Home, /language, /finance, ...), which swap in place; Datasette's raw pages (/finance-db/...) load whole
+const isPage = (url) => url.origin === location.origin && /^\/(language|workouts|finance|quotes|thoughts|work|planner|settings)?(\/|$)/i.test(url.pathname);
 const fetched = new Map();
 
 // --- The password popup: typing the password once opens every locked page -------------------

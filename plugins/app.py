@@ -1,4 +1,4 @@
-"""The day-to-day pages: home, HSK (Chinese) study lists, the workout log, finance, quotes,
+"""The day-to-day pages: home, Language (Chinese) study lists, the workout log, finance, quotes,
 thoughts, work, the planner (Todoist and calendars), and Settings.
 
 Datasette's own pages (/chinese, /workouts, /finance and their tables) stay available for
@@ -231,7 +231,7 @@ SETTINGS_FILE = ROOT / "settings.json"
 # page locks all of them, its databases' raw Datasette pages too (at /<database>-db, see startup).
 PAGES = {
     "home": dict(name="Home", url="/", paths=(), dbs=()),
-    "chinese": dict(name="HSK", url="/hsk", paths=("/hsk",), dbs=("chinese",)),
+    "chinese": dict(name="Language", url="/language", paths=("/language",), dbs=("chinese",)),
     "workouts": dict(name="Workouts", url="/workouts", paths=("/workouts",), dbs=("workouts",)),
     "finance": dict(name="Finance", url="/finance", paths=("/finance",), dbs=("finance",)),
     "quotes": dict(name="Quotes", url="/quotes", paths=("/quotes",), dbs=("quotes",)),
@@ -413,7 +413,7 @@ def set_open_cookie(datasette, response, until):
 
 def page_of(path):
     """Which page an address belongs to: /finance/... and /finance-db/... (its raw rows) are Finance's"""
-    path = path.lower()  # the pages answer in any case (/HSK)
+    path = path.lower()  # the pages answer in any case (/Language)
     for key, p in PAGES.items():
         if any(path == x or path.startswith(x + "/") for x in p["paths"]):
             return key
@@ -1560,6 +1560,11 @@ async def chinese_stats(zh):
     )
 
 
+async def old_hsk_address(request, datasette):
+    """The page used to be at /hsk: bookmarks keep working"""
+    return Response.redirect("/language" + (f"?{request.query_string}" if request.query_string else ""))
+
+
 async def chinese_move(request, datasette):
     form = await request.post_vars()
     to = form.get("to")
@@ -1574,14 +1579,14 @@ async def chinese_move(request, datasette):
         return Response.json({"ok": True, "counts": await list_counts(zh)})
     if form.get("from") == "home":
         return back("/", shuffle=form.get("shuffle") if form.get("shuffle") != "0" else None)
-    return back("/hsk", list=form.get("list"))
+    return back("/language", list=form.get("list"))
 
 
 async def chinese_add(request, datasette):
     form = await request.post_vars()
     fields = {k: (form.get(k) or "").strip() for k in ("character", "pinyin", "english", "notes", "type", "category", "hsk")}
     if not fields["character"]:
-        return back("/hsk", list="add", error="A word needs a character.")
+        return back("/language", list="add", error="A word needs a character.")
     zh = datasette.get_database("chinese")
     try:
         await zh.execute_write("""
@@ -1589,8 +1594,8 @@ async def chinese_add(request, datasette):
             VALUES (:character, :pinyin, :english, :notes, :type, :category, NULLIF(:hsk, ''))""", fields)
     except Exception as e:
         reason = "it's already in the database" if "UNIQUE" in str(e) else str(e)
-        return back("/hsk", list="add", error=f"Couldn't add {fields['character']}: {reason}.")
-    return back("/hsk", list="add", msg=f"Added {fields['character']} to To learn.")
+        return back("/language", list="add", error=f"Couldn't add {fields['character']}: {reason}.")
+    return back("/language", list="add", msg=f"Added {fields['character']} to To learn.")
 
 
 async def chinese_settings(request, datasette):
@@ -1599,9 +1604,9 @@ async def chinese_settings(request, datasette):
     numbers = {"days": 1, "daily_learn": 0, "daily_revise": 0}
     for key, least in numbers.items():
         if not form.get(key, "").isdigit() or int(form[key]) < least:
-            return back("/hsk", list="settings", error="Those settings must be whole numbers.")
+            return back("/language", list="settings", error="Those settings must be whole numbers.")
     if int(form["daily_learn"]) + int(form["daily_revise"]) < 1:
-        return back("/hsk", list="settings", error="Today's words needs at least one word.")
+        return back("/language", list="settings", error="Today's words needs at least one word.")
     levels = sorted(int(k[4:]) for k in form if k.startswith("hsk_") and k[4:].isdigit())
     values = {"revise_after_days": str(int(form["days"])), "daily_learn": str(int(form["daily_learn"])),
               "daily_revise": str(int(form["daily_revise"])), "daily_hsk": ",".join(map(str, levels))}
@@ -1612,7 +1617,7 @@ async def chinese_settings(request, datasette):
                          "ON CONFLICT (key) DO UPDATE SET value = excluded.value", [key, value])
     await zh.execute_write_fn(save)
     await sync(datasette)
-    return back("/hsk", list="settings", msg="Saved. Home's Today's words follows the new settings.")
+    return back("/language", list="settings", msg="Saved. Home's Today's words follows the new settings.")
 
 
 # --- Workouts -------------------------------------------------------------------
@@ -4869,16 +4874,17 @@ def register_routes():
     if books:
         routes += [(rf"^/(?P<book>{books})$", notebook), (rf"^/(?P<book>{books})/save$", notebook_save),
                    (rf"^/(?P<book>{books})/delete$", notebook_delete), (rf"^/(?P<book>{books})/tags$", notebook_tags)]
-    # Any case works: /HSK is /hsk
+    # Any case works: /Language is /language
     return [("(?i)" + regex, view) for regex, view in routes]
 
 
 ROUTES = {
     "chinese": [
-        (r"^/hsk$", chinese),
-        (r"^/hsk/move$", chinese_move),
-        (r"^/hsk/add$", chinese_add),
-        (r"^/hsk/settings$", chinese_settings),
+        (r"^/language$", chinese),
+        (r"^/language/move$", chinese_move),
+        (r"^/language/add$", chinese_add),
+        (r"^/language/settings$", chinese_settings),
+        (r"^/hsk$", old_hsk_address),
     ],
     "workouts": [
         (r"^/workouts$", workouts),

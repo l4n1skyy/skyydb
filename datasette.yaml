@@ -1,6 +1,6 @@
 # Datasette settings for this folder. `skyydb` starts Datasette with this folder,
 # which loads every *.db here plus this file, metadata.yaml, plugins/,
-# templates/ and static/. The day-to-day pages (/, /hsk, /workouts,
+# templates/ and static/. The day-to-day pages (/, /language, /workouts,
 # /finance, /quotes, /thoughts, /work, /settings) come from plugins/app.py; Datasette's own
 # pages are for raw rows (listed on Settings).
 # Datasette only listens on 127.0.0.1, so "everyone" below means you on this laptop.

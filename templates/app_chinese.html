@@ -47,7 +47,7 @@
     <div class="meta">{{ [w.type, w.category, ("HSK " ~ w.hsk) if w.hsk else ""]|select|join(" · ") }}</div>
     {% if tab == "to-revise" %}<div class="when">studied {{ w.last_studied|nice_date }} · {{ w.last_studied|days_ago }}</div>
     {% elif tab == "learnt" %}<div class="when">revise {{ w.revise_on|nice_date }} · {{ w.revise_on|days_ago }}</div>{% endif %}
-    <form class="moves" method="post" action="/hsk/move">
+    <form class="moves" method="post" action="/language/move">
       <input type="hidden" name="id" value="{{ w.id }}">
       <input type="hidden" name="list" value="{{ tab }}">
       {% if tab != "learnt" %}<button class="btn primary" name="to" value="learnt">Learnt</button>{% endif %}
@@ -62,7 +62,7 @@
 </p>
 
 {% elif tab == "add" %}
-<form class="panel form-grid" method="post" action="/hsk/add">
+<form class="panel form-grid" method="post" action="/language/add">
   <label class="wide">Character <input name="character" required lang="zh-CN"></label>
   <label>Pinyin <input name="pinyin" lang="zh-Latn-pinyin"></label>
   <label>English <input name="english"></label>
@@ -81,7 +81,7 @@
 
 {% elif tab == "settings" %}
 <section class="panel settings-panel">
-  <form class="settings-form" method="post" action="/hsk/settings">
+  <form class="settings-form" method="post" action="/language/settings">
     <label>New words for today
       <input type="number" name="daily_learn" min="0" value="{{ daily.learn }}" class="days"></label>
     <label>Revise words for today

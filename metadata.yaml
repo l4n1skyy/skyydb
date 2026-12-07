@@ -6,7 +6,7 @@ databases:
       words:
         description: >-
           Every word. Filter by list with the status facet. Add words with "Insert row";
-          edit or delete with the buttons next to each id. Day-to-day studying is on the HSK page, /hsk.
+          edit or delete with the buttons next to each id. Day-to-day studying is on the Language page, /language.
       to_learn:
         description: Words you haven't learnt yet.
       to_revise:

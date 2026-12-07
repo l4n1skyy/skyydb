@@ -41,8 +41,8 @@ ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook 
 
 ## What's in it
 
-- **Home**: today's date, a quote of the day, today's HSK words, your workout streaks and today's plan, what's left of today's budget, and your open uni tasks from Todoist ([Todoist](#todoist)).
-- **HSK**: Chinese words in three lists (to learn, to revise, learnt). Learnt words come back to revise after a week by themselves.
+- **Home**: today's date, a quote of the day, today's Chinese words, your workout streaks and today's plan, what's left of today's budget, and your open uni tasks from Todoist ([Todoist](#todoist)).
+- **Language**: Chinese (HSK) words in three lists (to learn, to revise, learnt). Learnt words come back to revise after a week by themselves.
 - **Workouts**: log sets (several at once, or a whole plan in one go), make plans with their own icons and put them on days of the week. Stats has a month calendar with your plan icons, a shoe on run days and your week streak, which days you train most, and your running from Strava. History lists every workout and every run. Your plans can also be copied into an Obsidian note ([Plans in Obsidian](#plans-in-obsidian)). Any list (a plan's exercises, a day's log) reorders by dragging the dash handle on the right of each row.
 - **Finance**: expenses against a daily and a monthly budget (with a pie of where it went), savings balances by month, and your investments (read from Interactive Brokers and Wise if you connect them). Expenses can also be jotted in your Obsidian daily notes and logged with one command ([Expenses from Obsidian](#expenses-from-obsidian)).
 - **eLearn**: with `elearn` installed, Courses and Faculty tabs that read Sunway University's eLearn and Outlook ([eLearn and Outlook](#elearn-and-outlook)); Settings holds your courses, the eLearn sign-in and the Todoist token.
@@ -90,7 +90,7 @@ ln -s "$PWD/bin/skyydb" ~/.local/bin/skyydb   # any folder on your PATH works
 
 ## Choose your features
 
-The features are `chinese` (the HSK page), `workouts`, `finance`, `work`, `elearn` (the eLearn page's Courses and Faculty tabs, for Sunway University students), `quotes`, `thoughts` and `planner` (no database of its own). Install just the ones you want:
+The features are `chinese` (the Language page), `workouts`, `finance`, `work`, `elearn` (the eLearn page's Courses and Faculty tabs, for Sunway University students), `quotes`, `thoughts` and `planner` (no database of its own). Install just the ones you want:
 
 ```bash
 skyydb install finance workouts chinese
@@ -105,7 +105,7 @@ skyydb             # starts the app and opens http://127.0.0.1:8001 in your brow
 skyydb autostart   # optional: start it whenever you log in (skyydb autostart off undoes it)
 ```
 
-Each page has a plain address: `/hsk`, `/workouts`, `/finance`, `/quotes`, `/thoughts`, `/work`, `/planner` and `/settings` (any case works, `/HSK` too). The raw data of each database is at `/<database>-db`, e.g. `/finance-db/expenses`.
+Each page has a plain address: `/language`, `/workouts`, `/finance`, `/quotes`, `/thoughts`, `/work`, `/planner` and `/settings` (any case works, `/Language` too). The raw data of each database is at `/<database>-db`, e.g. `/finance-db/expenses`.
 
 ## Settings
 
@@ -226,7 +226,7 @@ On **Workouts → Settings**, under **Plans in Obsidian**, give the path of a no
 | `skyydb features` | Lists which features are installed |
 | `skyydb status` | Shows whether it's running and a summary of your data |
 | `skyydb import FILE` | Imports Chinese words from a CSV, or finance data from Google Sheets exports |
-| `skyydb sync` | Moves learnt HSK words you haven't studied for a while back to "to revise" (also done by itself while the app runs) |
+| `skyydb sync` | Moves learnt words you haven't studied for a while back to "to revise" (also done by itself while the app runs) |
 | `skyydb backup` | Copies the databases into `backups/` (also done once a day, keeping 14) |
 | `skyydb strava [all\|login]` | Reads your new Strava activities (`all`: every one again; `login`: sign in first) |
 | `skyydb restart` / `skyydb stop` | Restarts or stops the app (restart after editing `plugins/app.py`) |

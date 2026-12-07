@@ -48,7 +48,7 @@ DB_DIR = Path(os.environ.get("DB_DIR", Path(__file__).resolve().parent.parent))
 ALL_FEATURES = ("chinese", "workouts", "finance", "work", "elearn", "quotes", "thoughts", "planner")
 NO_DATABASE = ("planner",)  # features that are only a page
 ALIASES = {"sunway": "elearn", "workout": "workouts", "gym": "workouts", "quote": "quotes", "uni": "work", "university": "work", "school": "work",
-           "hsk": "chinese", "thought": "thoughts", "knowledge": "thoughts"}
+           "hsk": "chinese", "language": "chinese", "thought": "thoughts", "knowledge": "thoughts"}
 def label(f):
     return f
 FEATURES_FILE = DB_DIR / "features"
@@ -522,7 +522,7 @@ def status():
             continue
         with connect(name) as conn:
             if name == "chinese":
-                print(f"HSK: {list_counts(conn)}")
+                print(f"Language: {list_counts(conn)}")
             elif name == "workouts":
                 row = conn.execute("SELECT count(DISTINCT date) AS workouts, count(*) AS sets, max(date) AS last FROM sets").fetchone()
                 print(f"Workouts: {row['workouts']} workouts, {row['sets']} sets, last on {row['last'] or '-'}")
