@@ -1128,7 +1128,7 @@ main.loading { opacity: 0.45; }
 /* The streak's flame: the pixel fire */
 .fire-glyph::before { content: "\f2bd"; font-family: "hackernoon"; font-size: 24px; line-height: 1; color: var(--streak); vertical-align: middle; }
 .tile-label .fire-glyph::before, .cal-summary .fire-glyph::before { font-size: 12px; }
-.stats-cols { display: grid; grid-template-columns: minmax(0, 490px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.stats-cols { display: grid; grid-template-columns: minmax(0, 490px) minmax(0, 1fr); gap: 20px; }
 .cal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .cal-head h2 { margin: 0; font-size: 1.3rem; }
 .cal-head h2 { order: -1; margin-right: auto; }
@@ -1293,6 +1293,25 @@ a.cal-day:hover { border-color: var(--accent); }
 .heat-key i { width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
 .heat-key span:first-child { margin-right: 4px; }
 .heat-key span:last-child { margin-left: 4px; }
+/* Stats > Workout types: a row per type, a square per week, in the same steps as above. The two
+   columns end level: the last panel of each takes up the slack */
+.stats-main > .types-panel, .stats-side > .panel:last-child { flex: 1; }
+.types-panel { display: flex; flex-direction: column; }
+/* ...and the distance chart's plot grows with its panel */
+.stats-side > .panel:last-child, .stats-side > .panel:last-child .wk-chart { display: flex; flex-direction: column; }
+.stats-side .wk-chart, .stats-side .wk-chart .wk-plot { flex: 1 0 auto; }
+.stats-side .wk-plot { min-height: 170px; }
+.types-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.types-head h2, .types-head .heat-key { margin: 0; }
+.types { flex: 1; display: grid; grid-template-columns: max-content repeat(12, minmax(0, 1fr)) max-content;
+  grid-auto-rows: minmax(16px, 1fr); gap: 3px; }
+.types-name { display: flex; align-items: center; gap: 6px; padding-right: 8px; font-size: 0.85rem; white-space: nowrap; }
+.types-name > :first-child { width: 14px; flex: none; margin: 0; }
+.types-cell { border-radius: 3px; box-sizing: border-box; }
+.types-cell:hover, .types-cell:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.types-cell.lvl-0 { border-width: 1px; }
+.types-total { align-self: center; justify-self: end; padding-left: 8px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.types-month { color: var(--muted); font-size: 0.75rem; white-space: nowrap; align-self: end; }
 /* History: workouts and runs side by side (one under the other on a narrow screen) */
 .history-cols { display: grid; gap: 20px; align-items: start; }
 .history-cols.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

@@ -436,6 +436,23 @@
       {% endfor %}
     </div>
   </section>
+  {% if types.rows %}
+  {# Which kinds of workout, week by week: running, each plan and anything else; brighter = more days #}
+  <section class="panel types-panel">
+    <header class="types-head">
+      <h2>Workout types <span class="muted">last 12 weeks</span></h2>
+      <div class="heat-key" aria-hidden="true"><span>0</span>{% for l in range(5) %}<i class="lvl-{{ l }}"></i>{% endfor %}<span>4+ days</span></div>
+    </header>
+    <div class="types">
+      {% for r in types.rows %}
+      <span class="types-name">{% if r.icon %}{{ px(r.icon, "plan-icon") }}{% else %}<span></span>{% endif %}<span>{{ r.name }}</span></span>
+      {% for c in r.cells %}<span class="types-cell lvl-{{ c.level }}" data-tip-v="{{ c.n }} day{{ 's' if c.n != 1 }}" data-tip-l="{{ r.name }} · {{ c.week }}"{% if c.n %} tabindex="0" aria-label="{{ r.name }}, {{ c.week }}: {{ c.n }} day{{ 's' if c.n != 1 }}"{% endif %}></span>{% endfor %}
+      <b class="types-total" title="{{ r.total }} day{{ 's' if r.total != 1 }} in 12 weeks">{{ r.total }}</b>
+      {% endfor %}
+      <span></span>{% for m in types.months %}<span class="types-month" aria-hidden="true">{{ m }}</span>{% endfor %}<span></span>
+    </div>
+  </section>
+  {% endif %}
   </div>
 
   <div class="stats-side">

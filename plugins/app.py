@@ -2249,7 +2249,57 @@ async def workout_stats(wo, month):
     most = max(per_day)
     weekdays = [dict(letter=name[0], name=name, n=n, level=ceil(4 * n / most) if n else 0)
                 for name, n in zip(WEEKDAY_NAMES, per_day)]
-    return dict(weekdays=weekdays, calendar=await workout_calendar(wo, month))
+    return dict(weekdays=weekdays, calendar=await workout_calendar(wo, month), types=await workout_types(wo))
+
+
+def plans_done(d, lifted, plans, sched):
+    """The plans a day's workout was: logged under the plan's own name, or sharing exercises with it,
+    best match first, the day's scheduled plan winning a tie"""
+    did = {e.lower() for e in lifted.get(d, [])}
+    planned, _ = scheduled(d.isoformat(), sched)
+    scored = []
+    for p in plans:
+        # (a whole plan logged at once can also be a single entry under the plan's name)
+        score = len(did & {e["exercise"].lower() for e in p["exercises"]}) + 2 * (p["name"].lower() in did)
+        if score:
+            scored.append((-score, p["id"] != planned, p["name"].lower(), p))
+    return [p for *_, p in sorted(scored)]
+
+
+TYPE_WEEKS = 12
+
+
+async def workout_types(wo):
+    """The Stats tab's heatmap: for each type of workout (running, each plan, and "Other" for what
+    matches no plan), the days you did it in each of the last 12 weeks"""
+    lifted, ran = await workout_days(wo)
+    plans, sched = await all_plans(wo), await schedule(wo)
+    today = date.today()
+    first = today - timedelta(days=today.weekday(), weeks=TYPE_WEEKS - 1)
+    weeks = [first + timedelta(weeks=i) for i in range(TYPE_WEEKS)]
+    run, other = [0] * TYPE_WEEKS, [0] * TYPE_WEEKS
+    by_plan = {p["id"]: [0] * TYPE_WEEKS for p in plans}
+    for d in set(lifted) | set(ran):
+        i = (d - first).days // 7
+        if not 0 <= i < TYPE_WEEKS:
+            continue
+        run[i] += d in ran
+        if d in lifted:
+            matched = plans_done(d, lifted, plans, sched)
+            for p in matched:
+                by_plan[p["id"]][i] += 1
+            other[i] += not matched
+    kinds = [("Running", "pi:running-shoe", run)] if ran else []
+    kinds += [(p["name"], p["icon"], by_plan[p["id"]]) for p in plans]
+    if any(other):
+        kinds.append(("Other", "", other))
+    spans = [f"{w.day} {w:%b} – {(w + timedelta(days=6)).day} {w + timedelta(days=6):%b}" for w in weeks]
+    # A month's name under the week its 1st falls in, as on the distance chart beside it
+    months = [f"{w + timedelta(days=6):%b}".upper() if (w + timedelta(days=6)).day <= 7 else "" for w in weeks]
+    return dict(months=months, rows=[
+        dict(name=name, icon=icon, total=sum(days),
+             cells=[dict(n=n, level=min(n, 4), week=spans[i]) for i, n in enumerate(days)])
+        for name, icon, days in kinds])
 
 
 async def workout_calendar(wo, month):
@@ -2262,19 +2312,6 @@ async def workout_calendar(wo, month):
     done = set(lifted) | set(ran)
     plans = [p for p in await all_plans(wo) if p["icon"]]
     sched = await schedule(wo)
-
-    def day_plans(d):
-        """The plans a day's workout was (those with an icon): logged under the plan's own name, or
-        sharing exercises with it, best match first, the day's scheduled plan winning a tie"""
-        did = {e.lower() for e in lifted.get(d, [])}
-        planned, _ = scheduled(d.isoformat(), sched)
-        scored = []
-        for p in plans:
-            # (a whole plan logged at once can also be a single entry under the plan's name)
-            score = len(did & {e["exercise"].lower() for e in p["exercises"]}) + 2 * (p["name"].lower() in did)
-            if score:
-                scored.append((-score, p["id"] != planned, p["name"].lower(), p))
-        return [p for *_, p in sorted(scored)]
 
     def what(d):
         runs = [f"run {num(r['km'])} km" for r in ran.get(d, [])]
@@ -2300,7 +2337,7 @@ async def workout_calendar(wo, month):
             if d.month != first.month:
                 days.append(None)
                 continue
-            matched = day_plans(d) if d in lifted else []
+            matched = plans_done(d, lifted, plans, sched) if d in lifted else []
             # Up to two icons: the plan(s) it was, and a shoe for a run; a dot when there's more
             icons = [p["icon"] for p in matched] + (["pi:running-shoe"] if d in ran else [])
             if d in ran and len(icons) > 2:
