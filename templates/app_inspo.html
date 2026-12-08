@@ -1,0 +1,103 @@
+{# Inspo (plugins/app.py): a pinboard of pictures and notes split into boards. Each is a #hashtag and the page opens on the first;
+   drop or paste anywhere to pin, drag a pin onto a #board to move it (app.js). Settings makes, renames and deletes boards. #}
+{% extends "app_base.html" %}
+{% block title %}{{ names.inspo }}{% endblock %}
+{% macro board_picks(on) %}
+<fieldset class="tag-picker">
+  <legend>Boards</legend>
+  {% if boards %}<div class="chips">{% for b in boards %}<label class="tag-pick"><input type="checkbox" name="tag" value="{{ b.name }}"{% if b.name|lower == on %} checked{% endif %}><span>{{ b.name }}</span></label>{% endfor %}</div>{% endif %}
+  <label>New board <input name="new_tags" placeholder="like: rooms, type"></label>
+</fieldset>
+{% endmacro %}
+{% block main %}
+<div class="page-head inspo-head">
+  <h1>{{ names.inspo }}</h1>
+  <nav class="tabs tabs-end" aria-label="Boards">
+    <div class="tab-group hashtags">
+      {% for b in boards %}<a href="/inspo?board={{ b.name|urlencode }}" data-board="{{ b.name }}"{% if view == "pins" and b.name|lower == board %} aria-current="page"{% endif %}>{{ b.name }}</a>{% endfor %}
+    </div>
+    <div class="tab-group">
+      <a href="?view=settings"{% if view == "boards" %} aria-current="page"{% endif %}>Settings</a>
+    </div>
+  </nav>
+  {% if view == "pins" %}<button type="button" class="btn primary" data-pin-add>+ Add</button>{% endif %}
+</div>
+
+{% if view == "pins" %}
+<div class="pinboard" data-inspo="{{ board }}">
+{% for e in items %}
+  <a href="{{ '/inspo/file/' ~ e.file if e.file else '#pin-' ~ e.id }}" draggable="true" class="pin {{ 'picture' if e.file else 'paper' }}" style="--tilt: {{ e.tilt }}deg; --paper: {{ e.paper }}; --tape: {{ e.tape }}"
+          data-id="{{ e.id }}" data-file="{{ e.file }}" data-text="{{ e.text }}" data-source="{{ e.source }}" data-tags="{{ e.tags|tojson|forceescape }}">
+    {% if e.file %}<img src="/inspo/file/{{ e.file }}" alt="{{ e.text or 'Picture' }}" loading="lazy" draggable="false">{% endif %}
+    {% if e.text %}<span class="pin-text quill">{{ e.text }}</span>{% endif %}
+    {% if e.host and not e.file %}<span class="pin-link">{{ e.host }}</span>{% endif %}
+  </a>
+{% endfor %}
+</div>
+{% if not boards %}<p class="empty">No boards yet. <a href="?view=settings">Make one</a> to start pinning.</p>
+{% elif not items %}<p class="empty">Nothing on #{{ board }} yet. Drop pictures here, paste with Ctrl V, or press + Add.</p>{% endif %}
+
+<dialog class="unlock-dialog pin-add" id="pin-add" aria-label="Add">
+  <form method="post" action="/inspo/add" enctype="multipart/form-data" autocomplete="off">
+    <h2>Add</h2>
+    <label>Pictures <input type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" multiple></label>
+    <label>Words or a link <textarea name="text" rows="4" placeholder="a note, a caption for the pictures, or a picture's address"></textarea></label>
+    {{ board_picks(board) }}
+    <div class="actions"><button class="btn primary">Pin it</button></div>
+  </form>
+</dialog>
+
+<dialog class="unlock-dialog pin-view" id="pin-view" aria-label="Pinned">
+  <div class="pin-bar">
+    <button type="button" class="btn small" data-step="-1" aria-label="Previous">←</button>
+    <button type="button" class="btn small" data-step="1" aria-label="Next">→</button>
+    <a class="icon" data-open target="_blank" rel="noopener">full size</a>
+    <a class="icon" data-link target="_blank" rel="noopener noreferrer">source</a>
+    <span class="spacer"></span>
+    <button type="button" class="btn small" data-close autofocus>Close</button>
+  </div>
+  <div class="pin-body">
+    <div class="pin-show"><img alt=""><p class="quill"></p></div>
+    <form method="post" action="/inspo/save" autocomplete="off">
+      <input type="hidden" name="id">
+      <input type="hidden" name="board" value="{{ board }}">
+      <label>Words <textarea name="text" rows="4"></textarea></label>
+      <label>Link <input name="source"></label>
+      {{ board_picks("") }}
+      <div class="actions">
+        <button class="btn primary">Save</button>
+        <button class="icon danger" formaction="/inspo/delete" data-confirm-click="Delete this from your inspo?">Delete</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+{% else %}
+<section class="panel tags-panel">
+  {% if boards %}
+  <table class="tag-table">
+    <thead><tr><th>Board</th><th class="n">Pinned</th><th>Rename</th><th></th></tr></thead>
+    <tbody>{% for b in boards %}<tr>
+      <td><a href="/inspo?board={{ b.name|urlencode }}">{{ b.name }}</a></td>
+      <td class="n">{{ b.n }}</td>
+      <td><form class="inline-form" method="post" action="/inspo/tags">
+        <input type="hidden" name="action" value="rename"><input type="hidden" name="tag" value="{{ b.name }}">
+        <input name="to" value="{{ b.name }}" required aria-label="New name for {{ b.name }}"><button class="btn small">Rename</button>
+      </form></td>
+      <td class="n"><form method="post" action="/inspo/tags" data-confirm="Delete the board {{ b.name }}? Pictures and notes that are only on it are deleted too.">
+        <input type="hidden" name="action" value="delete"><input type="hidden" name="tag" value="{{ b.name }}">
+        <button class="icon danger">delete</button>
+      </form></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  <p class="muted small-print">Renaming a board to one that already exists puts them together.</p>
+  {% else %}<p class="empty">No boards yet.</p>{% endif %}
+  <h2 class="settings-head">New board</h2>
+  <form class="inline-form" method="post" action="/inspo/tags">
+    <input type="hidden" name="action" value="create">
+    <input name="to" required placeholder="its name" aria-label="New board">
+    <button class="btn small">Make it</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

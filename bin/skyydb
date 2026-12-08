@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""skyydb: my SQLite databases (Chinese vocabulary, workouts, finance, quotes, thoughts, work),
+"""skyydb: my SQLite databases (Chinese vocabulary, workouts, finance, quotes, thoughts, inspo, work),
 browsed with Datasette.
 
 Usage:
@@ -11,7 +11,7 @@ Usage:
                              responses CSV (expenses, savings, shares) or a budget TSV.
                              Rows already in the database are skipped.
   skyydb install [FEATURE ...]
-                             choose what's installed: chinese workouts finance work elearn quotes thoughts planner
+                             choose what's installed: chinese workouts finance work elearn quotes thoughts inspo planner
                              (or "all"; none given = all). Only those get a database, a page and a
                              spot on the dashboard. Run it again to change the choice; the data of a
                              feature you drop stays in its file, just hidden.
@@ -45,7 +45,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 DB_DIR = Path(os.environ.get("DB_DIR", Path(__file__).resolve().parent.parent))
-ALL_FEATURES = ("chinese", "workouts", "finance", "work", "elearn", "quotes", "thoughts", "planner")
+ALL_FEATURES = ("chinese", "workouts", "finance", "work", "elearn", "quotes", "thoughts", "inspo", "planner")
 NO_DATABASE = ("planner",)  # features that are only a page
 ALIASES = {"sunway": "elearn", "workout": "workouts", "gym": "workouts", "quote": "quotes", "uni": "work", "university": "work", "school": "work",
            "hsk": "chinese", "language": "chinese", "thought": "thoughts", "knowledge": "thoughts"}
@@ -237,6 +237,13 @@ def backup(force=False):
         made.append(target.name)
         for old in sorted(folder.glob(f"{name}-*.db"))[:-KEEP_BACKUPS]:
             old.unlink()
+    # Inspo's pictures never change once saved: copy the ones the backup folder doesn't have yet
+    if "inspo" in installed():
+        copies = folder / "inspo"
+        for picture in (DB_DIR / "inspo").glob("*"):
+            if picture.suffix != ".part" and not (copies / picture.name).exists():
+                copies.mkdir(exist_ok=True)
+                shutil.copyfile(picture, copies / picture.name)
     return made
 
 
@@ -536,6 +543,9 @@ def status():
                 table = name
                 n, tags = conn.execute(f"SELECT (SELECT count(*) FROM {table}), (SELECT count(*) FROM tags)").fetchone()
                 print(f"{name.capitalize()}: {n} {table}, {tags} tags")
+            elif name == "inspo":
+                n, pictures, boards = conn.execute("SELECT count(*), count(*) FILTER (WHERE file <> ''), (SELECT count(*) FROM tags) FROM items").fetchone()
+                print(f"Inspo: {pictures} pictures, {n - pictures} notes, {boards} boards")
             elif name == "elearn":
                 n, soon, last = conn.execute("""SELECT count(*), count(*) FILTER (WHERE kind = 'deadline' AND due >= datetime('now', 'localtime')),
                                                                  (SELECT max(at) FROM scrapes) FROM stream_items""").fetchone()

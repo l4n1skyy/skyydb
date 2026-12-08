@@ -78,6 +78,15 @@ databases:
           text: textarea
       thought_tags:
         facets: [tag]
+  inspo:
+    tables:
+      items:
+        sort_desc: id
+        column_types:
+          text: textarea
+      item_tags:
+        facets: [tag]
+      settings: {hidden: true}
   elearn:
     tables:
       stream_items:

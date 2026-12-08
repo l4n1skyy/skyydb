@@ -1488,3 +1488,56 @@ svg.pxi { width: 0.9167em; height: 0.9167em; display: inline-block; vertical-ali
 .theme-list button { padding: 7px 10px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
 .theme-list button:hover { color: var(--text); background: var(--surface-2); }
 .theme-list button[aria-current] { color: var(--accent); background: var(--surface-2); }
+
+/* --- Inspo: a pinboard. Cards sit a little crooked under a strip of tape and straighten when picked up */
+/* The title row stays put while you scroll, so a pin can be dragged onto a #board from anywhere */
+.inspo-head { position: sticky; top: 61px; z-index: 2; padding: 8px 0; margin-bottom: 12px; background: var(--bg); }
+@media (max-width: 760px) { .inspo-head { position: static; } }  /* the top bar wraps there */
+/* Boards read as hashtags, not as the tabs other pages have */
+.inspo-head .hashtags { flex-wrap: wrap; gap: 4px 6px; padding: 0; background: none; border: 0; }
+.inspo-head .hashtags a { padding: 4px 8px; background: none; border: 1px dashed transparent; }
+.inspo-head .hashtags a::before { content: "#"; color: var(--accent); opacity: 0.6; }
+.inspo-head .hashtags a::after { content: none; }
+.inspo-head .hashtags a:hover { color: var(--text); }
+.inspo-head .hashtags a[aria-current] { color: var(--accent); }
+.inspo-head .hashtags a[aria-current]::before { opacity: 1; }
+.inspo-head .hashtags a.drop-here { color: var(--text); border-color: var(--accent); background: var(--surface-2); }
+.pin-add .tag-pick span::before, .pin-view .tag-pick span::before { content: "#"; opacity: 0.6; }
+.pin-ghost { position: fixed; top: -999px; left: 0; width: 120px !important; max-height: 160px; overflow: hidden; margin: 0; }
+.pinboard { columns: 4 240px; column-gap: 26px; padding-top: 10px; }
+.pin {
+  position: relative; display: inline-flex; vertical-align: top; flex-direction: column; gap: 8px; width: 100%; margin: 0 0 30px;
+  break-inside: avoid; font: inherit; color: var(--text); text-decoration: none; cursor: zoom-in;
+  border: 0; border-radius: 3px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  rotate: var(--tilt); transition: rotate 0.15s ease-out, translate 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+.pin::before {
+  content: ""; position: absolute; top: -9px; left: 50%; width: 72px; height: 18px; translate: -50% 0;
+  rotate: calc(var(--tilt) * -1.6); background: color-mix(in srgb, var(--tape) 62%, transparent);
+}
+.pin:hover, .pin:focus-visible { rotate: 0deg; translate: 0 -4px; box-shadow: 0 14px 30px rgb(0 0 0 / 0.5); z-index: 1; }
+.pin.picture { padding: 8px; background: var(--surface-2); }
+.pin.picture img { display: block; width: 100%; height: auto; min-height: 40px; border-radius: 1px; }
+.pin.picture .pin-text { padding: 0 4px 2px; }
+.pin.paper { padding: 22px 18px 16px; background: var(--paper); color: var(--on-accent); }
+.pin-text { white-space: pre-line; overflow-wrap: anywhere; }
+.pin.paper .pin-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; overflow: hidden; }
+.pin-link { font-size: 0.8rem; text-decoration: underline; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .pin { transition: none; } }
+
+.pin-add { width: min(460px, calc(100vw - 32px)); }
+.pin-add form, .pin-view form { display: flex; flex-direction: column; gap: 12px; }
+.pin-add h2 { margin: 0; }
+.pin-view { width: min(1040px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+.pin-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.pin-bar .spacer { flex: 1; }
+.pin-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
+.pin-show img { display: block; max-width: 100%; max-height: calc(100vh - 150px); margin: 0 auto; }
+.pin-show p { margin: 0; max-height: calc(100vh - 150px); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .pin-body { grid-template-columns: 1fr; } }
+
+body.dropping::after {
+  content: "Drop it to pin it"; position: fixed; inset: 12px; z-index: 50; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+  border: 3px dashed var(--accent); border-radius: 14px; background: color-mix(in srgb, var(--bg) 82%, transparent);
+}

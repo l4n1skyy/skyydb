@@ -122,7 +122,8 @@ function initPage() {
   }
 
   // --- Page menus (the tabs next to each page's title): drag a tab to move it. The order is
-  // remembered per page and menu in this browser, like the top menu's.
+  // remembered per page and menu in this browser, like the top menu's. Inspo's #boards are
+  // saved by the app instead, as the page opens on the first one.
 
   for (const [i, group] of $$(".page-head .tabs .tab-group").entries()) {
     const key = `tabs:${location.pathname}:${i}`;
@@ -132,8 +133,8 @@ function initPage() {
       const [first] = url.searchParams.entries();
       return first ? first.join("=") : url.pathname;
     };
-    const tabs = () => $$(":scope > a", group);
-    try {
+    const tabs = () => $$(":scope > a", group), boards = group.classList.contains("hashtags");
+    if (!boards) try {
       for (const k of JSON.parse(localStorage.getItem(key) || "[]")) {
         const a = tabs().find((x) => id(x) === k);
         if (a) group.appendChild(a);
@@ -159,7 +160,10 @@ function initPage() {
     group.addEventListener("dragend", () => {
       dragged?.classList.remove("dragging");
       dragged = null;
-      try { localStorage.setItem(key, JSON.stringify(tabs().map(id))); } catch {}
+      if (boards) {
+        fetched.clear();
+        fetch("/inspo/order", { method: "POST", body: new URLSearchParams(tabs().map((a) => ["board", a.dataset.board])) }).catch(() => {});
+      } else try { localStorage.setItem(key, JSON.stringify(tabs().map(id))); } catch {}
     });
   }
 
@@ -397,6 +401,97 @@ function initPage() {
       } catch {
         if (status) status.textContent = "Couldn't save; try again";
       }
+    });
+  }
+
+  // --- Inspo: + Add opens its popup; a pin opens big, with its words and boards to change
+
+  const board = $("[data-inspo]");
+  if (board) {
+    const add = $("#pin-add"), view = $("#pin-view"), pins = $$(".pin", board);
+    let at = 0;
+    const show = (i) => {
+      at = (i + pins.length) % pins.length;
+      const { id, file, text, source, tags } = pins[at].dataset, form = $("form", view), img = $(".pin-show img", view);
+      const url = file ? `/inspo/file/${file}` : "";
+      img.hidden = !file;
+      img.src = url;
+      img.alt = text || "Picture";
+      $(".pin-show p", view).textContent = file ? "" : text || source;
+      const open = $("[data-open]", view), link = $("[data-link]", view);
+      open.hidden = !file;
+      open.href = url;
+      link.hidden = !/^https?:\/\//i.test(source);
+      link.href = link.hidden ? "" : source;
+      form.elements.id.value = id;
+      form.elements.text.value = text;
+      form.elements.source.value = source;
+      form.elements.new_tags.value = "";
+      const on = JSON.parse(tags).map((t) => t.toLowerCase());
+      for (const box of $$("input[name=tag]", form)) box.checked = on.includes(box.value.toLowerCase());
+    };
+    $("[data-pin-add]")?.addEventListener("click", () => add.showModal());
+    pins.forEach((pin, i) => pin.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;  // a picture opens in a new tab, as links do
+      e.preventDefault();
+      show(i);
+      view.showModal();
+    }));
+    // Drag a pin onto a #board to move it there
+    const tags = $$(".hashtags a"), from = board.dataset.inspo;
+    const takes = (tag) => tag.dataset.board.toLowerCase() !== from;
+    let moving = null;
+    for (const pin of pins) {
+      pin.addEventListener("dragstart", (e) => {
+        moving = pin.dataset.id;
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", moving);
+        // A small copy follows the pointer, so the #boards stay in sight
+        const ghost = pin.cloneNode(true);
+        ghost.classList.add("pin-ghost");
+        document.body.append(ghost);
+        e.dataTransfer.setDragImage(ghost, 20, 20);
+        setTimeout(() => ghost.remove());
+      });
+      pin.addEventListener("dragend", () => (moving = null));
+    }
+    for (const tag of tags) {
+      tag.addEventListener("dragover", (e) => {
+        if (!moving || !takes(tag)) return;
+        e.preventDefault();
+        tag.classList.add("drop-here");
+      });
+      tag.addEventListener("dragleave", () => tag.classList.remove("drop-here"));
+      tag.addEventListener("drop", async (e) => {
+        if (!moving || !takes(tag)) return;
+        e.preventDefault();
+        tag.classList.remove("drop-here");
+        const to = tag.dataset.board, y = scrollY;
+        try {
+          const res = await fetch("/inspo/move", { method: "POST", body: new URLSearchParams({ id: moving, from, to }) });
+          if (!res.ok) throw new Error();
+          await reloadBoard(`Moved to #${to}.`);
+          scrollTo(0, y);
+        } catch {
+          reloadBoard("", "Couldn't move that.");
+        }
+      });
+    }
+    for (const b of $$("[data-step]", view)) b.addEventListener("click", () => show(at + +b.dataset.step));
+    $("[data-close]", view).addEventListener("click", () => view.close());
+    view.addEventListener("keydown", (e) => {
+      if (e.target.closest("input, textarea") || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      e.preventDefault();
+      show(at + (e.key === "ArrowRight" ? 1 : -1));
+    });
+    $("form", add).addEventListener("submit", (e) => {
+      e.preventDefault();
+      const data = new FormData(e.target);
+      add.close();
+      const newBoards = data.get("new_tags").trim();
+      let picked = data.getAll("tag");
+      if (!picked.length && !newBoards && from) picked = [from];  // nothing ticked: the board you're on
+      pinThings(data.getAll("file").filter((f) => f.size), data.get("text").trim(), picked, newBoards);
     });
   }
 
@@ -712,12 +807,88 @@ function initPage() {
 
 initPage();
 
+// --- Inspo: drop or paste pictures, words or links anywhere on a board to pin them ------
+
+async function pinThings(files, text, boards, newBoards = "") {
+  const added = [], problems = [];
+  // One request per picture, so a big batch never hits the upload limit; words go with each
+  for (const file of files.length ? files : [null]) {
+    const body = new FormData();
+    if (file) body.append("file", file, file.name || "pasted");
+    body.append("text", text);
+    for (const b of boards) body.append("tag", b);
+    body.append("new_tags", newBoards);
+    try {
+      const res = await fetch("/inspo/add", { method: "POST", headers: { Accept: "application/json" }, body });
+      if (!res.headers.get("content-type")?.includes("json")) throw new Error();
+      const result = await res.json();
+      added.push(result.added);
+      problems.push(...result.problems);
+    } catch {
+      problems.push(`Couldn't pin ${file?.name || "that"} (pictures can be 40 MB at most).`);
+    }
+  }
+  const n = added.reduce((a, b) => a + b, 0);
+  reloadBoard(n ? `Pinned ${n}.` : "", problems.join(" "));
+}
+
+// Show the board again after a change, with a banner saying what happened
+function reloadBoard(msg, error = "") {
+  const url = new URL(location.href);
+  for (const [key, value] of [["msg", msg], ["error", error]]) {
+    if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
+  }
+  history.replaceState(null, "", url);
+  fetched.clear();
+  return go(url.href, false);
+}
+
+// What a drop or a paste holds: picture files, else a picture's address, else the words
+function pinnable(data) {
+  const files = [...data.files].filter((f) => f.type.startsWith("image/"));
+  if (files.length) return { files, text: "" };
+  const html = data.getData("text/html");
+  const src = html && new DOMParser().parseFromString(html, "text/html").querySelector("img")?.src;
+  const link = data.getData("text/uri-list").split("\n").find((l) => l && !l.startsWith("#"));
+  const text = /^https?:/i.test(src || "") ? src : (link || data.getData("text/plain"));
+  return { files: [], text: text.trim() };
+}
+
+{
+  const here = () => $("[data-inspo]");
+  const boardsHere = () => (here().dataset.inspo ? [here().dataset.inspo] : []);
+  const stop = () => document.body.classList.remove("dropping");
+  let own = false;  // dragging something of the page's (a tab, the menu) isn't a pin
+  document.addEventListener("dragstart", () => (own = true));
+  document.addEventListener("dragend", () => (own = false));
+  document.addEventListener("dragover", (e) => {
+    if (own || !here() || $("dialog[open]")) return;
+    e.preventDefault();
+    document.body.classList.add("dropping");
+  });
+  document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) stop(); });
+  document.addEventListener("drop", (e) => {
+    stop();
+    if (own || !here() || $("dialog[open]")) return;
+    e.preventDefault();
+    const { files, text } = pinnable(e.dataTransfer);
+    if (files.length || text) pinThings(files, text, boardsHere());
+  });
+  document.addEventListener("paste", (e) => {
+    if (!here() || $("dialog[open]") || e.target.closest?.("input, textarea")) return;
+    const { files, text } = pinnable(e.clipboardData);
+    if (!files.length && !text) return;
+    e.preventDefault();
+    pinThings(files, text, boardsHere());
+  });
+}
+
 // --- Moving between pages without a page load ------------------------------------------
 // The top bar and background stay put; only <main> is swapped for the next page's, so the
 // window never goes blank in between. Anything that isn't a plain page falls back to a normal load.
 
 // The app's own pages (Home, /language, /finance, ...), which swap in place; Datasette's raw pages (/finance-db/...) load whole
-const isPage = (url) => url.origin === location.origin && /^\/(language|workouts|finance|quotes|thoughts|work|planner|settings)?(\/|$)/i.test(url.pathname);
+const isPage = (url) => url.origin === location.origin && /^\/(language|workouts|finance|quotes|thoughts|inspo|work|planner|settings)?(\/|$)/i.test(url.pathname);
 const fetched = new Map();
 
 // --- The password popup: typing the password once opens every locked page -------------------

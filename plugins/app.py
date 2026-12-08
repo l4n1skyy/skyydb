@@ -45,7 +45,7 @@ _background = set()
 
 # Which features are installed: the words in the `features` file next to this folder's
 # README (written by `skyydb install`); without the file, all of them.
-ALL_FEATURES = ("chinese", "workouts", "finance", "work", "elearn", "quotes", "thoughts", "planner")
+ALL_FEATURES = ("chinese", "workouts", "finance", "work", "elearn", "quotes", "thoughts", "inspo", "planner")
 
 
 def installed_features():
@@ -236,6 +236,7 @@ PAGES = {
     "finance": dict(name="Finance", url="/finance", paths=("/finance",), dbs=("finance",)),
     "quotes": dict(name="Quotes", url="/quotes", paths=("/quotes",), dbs=("quotes",)),
     "thoughts": dict(name="Thoughts", url="/thoughts", paths=("/thoughts",), dbs=("thoughts",)),
+    "inspo": dict(name="Inspo", url="/inspo", paths=("/inspo",), dbs=("inspo",)),
     "work": dict(name="eLearn", url="/work", paths=("/work",), dbs=("work", "elearn")),
     "planner": dict(name="Planner", url="/planner", paths=("/planner",), dbs=()),
 }
@@ -3938,6 +3939,9 @@ NOTEBOOKS = {
         fields=[dict(name="title", label="Title", placeholder="optional"),
                 dict(name="text", label="Thought", kind="textarea", rows=5, required=True),
                 dict(name="source", label="Source", placeholder="optional: a link, a book, a person")]),
+    # Inspo has a page of its own (below) and shares only the tag code: its tags are its boards
+    "inspo": dict(name="inspo", one="pin", many="pins", table="items", links="item_tags", key="item_id", tag_word="board",
+                  tag_required=True),  # no pin is without a board: deleting one takes the pins only on it
 }
 
 
@@ -4031,13 +4035,18 @@ async def notebook_tags(request, datasette):
     form = await request.post_vars()
     action, old, new = form.get("action"), form.get("tag") or "", clean_tag(form.get("to") or "")
     db = datasette.get_database(book["name"])
+    word = book.get("tag_word", "tag")
     if action in ("create", "rename") and not new:
-        return back(f"/{book['name']}", view="settings", error="A tag needs a name.")
+        return back(f"/{book['name']}", view="settings", error=f"A {word} needs a name.")
 
     def write(conn):
         if action == "create":
             conn.execute("INSERT OR IGNORE INTO tags (name) VALUES (?)", [new])
         elif action == "delete":
+            if book.get("tag_required"):
+                delete_pins(conn, [r[0] for r in conn.execute(
+                    """SELECT item_id FROM item_tags WHERE tag = ?
+                       AND item_id NOT IN (SELECT item_id FROM item_tags WHERE tag <> ?)""", [old, old])])
             conn.execute("DELETE FROM tags WHERE name = ?", [old])
         elif new.lower() == old.lower() or not conn.execute("SELECT 1 FROM tags WHERE name = ?", [new]).fetchone():
             conn.execute("UPDATE tags SET name = ? WHERE name = ?", [new, old])
@@ -4048,9 +4057,216 @@ async def notebook_tags(request, datasette):
             conn.execute("DELETE FROM tags WHERE name = ?", [old])
 
     await db.execute_write_fn(write)
-    msg = {"create": f"Made the tag {new}.", "delete": f"Deleted the tag {old}; its {book['many']} stay.",
+    kept = "" if book.get("tag_required") else f"; its {book['many']} stay"
+    msg = {"create": f"Made the {word} {new}.", "delete": f"Deleted the {word} {old}{kept}.",
            "rename": f"Renamed {old} to {new}."}.get(action, "")
     return back(f"/{book['name']}", view="settings", msg=msg)
+
+
+# --- Inspo: a pinboard of pictures and notes ------------------------------------------
+
+# The pictures are files here, out of git, named after their contents; inspo.db says what's pinned
+INSPO_DIR = ROOT / "inspo"
+INSPO_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp", "avif": "image/avif"}
+INSPO_FILE_RE = re.compile(r"^[0-9a-f]{24}\.(png|jpg|gif|webp|avif)$")
+INSPO_MAX = 40 * 1024 * 1024  # per picture
+LINK_RE = re.compile(r"https?://\S+", re.I)
+
+
+def image_type(data):
+    """What kind of picture these bytes are, or None. No SVG: it can carry scripts."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    if data[4:12] in (b"ftypavif", b"ftypavis"):
+        return "avif"
+    return None
+
+
+def keep_image(data):
+    name = f"{hashlib.sha256(data).hexdigest()[:24]}.{image_type(data)}"
+    INSPO_DIR.mkdir(exist_ok=True)
+    if not (INSPO_DIR / name).exists():
+        part = INSPO_DIR / (name + ".part")
+        part.write_bytes(data)
+        part.replace(INSPO_DIR / name)
+    return name
+
+
+def fetch_image(url):
+    """The picture at a link, or None when there's no picture there. Blocking."""
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) skyydb"})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            data = response.read(INSPO_MAX + 1)
+    except (OSError, ValueError):
+        return None
+    return data if len(data) <= INSPO_MAX and image_type(data) else None
+
+
+def picked_boards(ticked, new):
+    return list(dict.fromkeys(t for t in map(clean_tag, [*ticked, *new.split(",")]) if t))
+
+
+def pin_to(conn, item_id, boards):
+    for board in boards:  # a board that exists keeps its spelling
+        known = conn.execute("SELECT name FROM tags WHERE name = ?", [board]).fetchone()
+        conn.execute("INSERT OR IGNORE INTO item_tags (item_id, tag) VALUES (?, ?)", [item_id, known[0] if known else board])
+
+
+def delete_pins(conn, ids):
+    """Unpin for good. A picture nothing else uses moves to backups/inspo, in case it was a mistake."""
+    for item_id in ids:
+        row = conn.execute("SELECT file FROM items WHERE id = ?", [item_id]).fetchone()
+        conn.execute("DELETE FROM items WHERE id = ?", [item_id])
+        if not row or not INSPO_FILE_RE.match(row[0]) or conn.execute("SELECT 1 FROM items WHERE file = ?", [row[0]]).fetchone():
+            continue
+        picture = INSPO_DIR / row[0]
+        if picture.exists():
+            copies = ROOT / "backups" / "inspo"
+            copies.mkdir(parents=True, exist_ok=True)
+            picture.replace(copies / row[0])
+
+
+async def inspo_boards(db):
+    """The boards in the order you dragged them into"""
+    return await rows(db, """SELECT t.name, count(l.item_id) AS n FROM tags t
+                             LEFT JOIN item_tags l ON l.tag = t.name LEFT JOIN board_order o ON o.name = t.name
+                             GROUP BY t.name ORDER BY o.position IS NULL, o.position, t.name""")
+
+
+async def inspo_order(request, datasette):
+    names = parse_qs((await request.post_body()).decode()).get("board", [])
+
+    def write(conn):
+        conn.execute("DELETE FROM board_order")
+        conn.executemany("INSERT OR IGNORE INTO board_order (name, position) VALUES (?, ?)", [(n, i) for i, n in enumerate(names)])
+
+    await datasette.get_database("inspo").execute_write_fn(write)
+    return Response.json({"ok": True})
+
+
+async def inspo(request, datasette):
+    db, book = datasette.get_database("inspo"), NOTEBOOKS["inspo"]
+    items, boards = await entries_with_tags(db, book), await inspo_boards(db)
+    board = clean_tag(request.args.get("board", ""))
+    if board not in {b["name"].lower() for b in boards}:
+        board = boards[0]["name"].lower() if boards else ""
+    items = [e for e in items if board in (t.lower() for t in e["tags"])]
+    colours = {**MOCHA, **palette()}
+    papers = [colours[c] for c in ("yellow", "pink", "green", "blue", "mauve", "peach")]
+    for e in items:  # each keeps its own tilt and colours, from its number
+        e.update(tilt=((e["id"] * 47) % 9 - 4) * 0.5, paper=papers[e["id"] % 6], tape=papers[(e["id"] + 3) % 6],
+                 host=urlsplit(e["source"]).netloc.removeprefix("www.") if LINK_RE.fullmatch(e["source"]) else e["source"])
+    view = "boards" if request.args.get("view") == "settings" else "pins"
+    return await render(datasette, request, "app_inspo.html", page="inspo", view=view, board=board, boards=boards, items=items)
+
+
+async def inspo_add(request, datasette):
+    """Pin pictures (uploaded), words, or a link: a link to a picture is downloaded, any other
+    is kept as a link. Words sent with pictures become their caption. app.js asks for JSON."""
+    form = await request.form(files=True, max_file_size=INSPO_MAX)
+    try:
+        text = (form.get("text") or "").strip()
+        boards = picked_boards(form.getlist("tag"), form.get("new_tags") or "")
+        pictures, problems = [], []
+        if not boards:
+            problems.append("Name a board for it first.")
+        for upload in form.getlist("file") if boards else []:
+            if isinstance(upload, str) or not upload.filename:
+                continue
+            data = await upload.read()
+            if image_type(data):
+                pictures.append(keep_image(data))
+            else:
+                problems.append(f"{upload.filename} isn't a PNG, JPEG, GIF, WebP or AVIF picture.")
+    finally:
+        form.close()
+    link = text if LINK_RE.fullmatch(text) else ""
+    words = "" if link else text
+    if link and not pictures and boards:
+        data = await asyncio.to_thread(fetch_image, link)
+        if data:
+            pictures.append(keep_image(data))
+    new = [(name, words, link) for name in pictures]
+    if not new and not problems and text:
+        new = [("", words, link)]
+
+    def write(conn):
+        for name, caption, source in new:
+            there = name and conn.execute("SELECT id FROM items WHERE file = ?", [name]).fetchone()
+            item_id = there[0] if there else conn.execute(
+                "INSERT INTO items (file, text, source) VALUES (?, ?, ?)", [name, caption, source]).lastrowid
+            pin_to(conn, item_id, boards)
+
+    await datasette.get_database("inspo").execute_write_fn(write)
+    if not new and not problems:
+        problems = ["Nothing to pin: add a picture, some words or a link."]
+    if "application/json" in request.headers.get("accept", ""):
+        return Response.json({"added": len(new), "problems": problems})
+    return back("/inspo", board=boards[0] if boards else "", error=" ".join(problems),
+                msg=f"Pinned {len(new)}." if new else "")
+
+
+async def inspo_save(request, datasette):
+    form = parse_qs((await request.post_body()).decode(), keep_blank_values=True)
+    get = lambda k: (form.get(k) or [""])[0].strip()
+    boards = picked_boards(form.get("tag", []), get("new_tags"))
+
+    def write(conn):
+        row = conn.execute("SELECT id, file FROM items WHERE id = ?", [get("id")]).fetchone()
+        if not row:
+            return "That isn't pinned any more."
+        if not boards:
+            return "Keep it on at least one board, or delete it."
+        if not (row[1] or get("text") or get("source")):
+            return "A note needs some words or a link."
+        conn.execute("UPDATE items SET text = ?, source = ? WHERE id = ?", [get("text"), get("source"), row[0]])
+        conn.execute("DELETE FROM item_tags WHERE item_id = ?", [row[0]])
+        pin_to(conn, row[0], boards)
+
+    problem = await datasette.get_database("inspo").execute_write_fn(write)
+    return back("/inspo", board=get("board"), error=problem, msg="" if problem else "Saved.")
+
+
+async def inspo_move(request, datasette):
+    """A pin dragged onto a board: it leaves the board it was dragged from and joins the one it
+    was dropped on."""
+    form = await request.post_vars()
+    old, new = clean_tag(form.get("from", "")), clean_tag(form.get("to", ""))
+
+    def write(conn):
+        row = conn.execute("SELECT id FROM items WHERE id = ?", [form.get("id")]).fetchone()
+        if not row or not new:
+            return False
+        conn.execute("DELETE FROM item_tags WHERE item_id = ? AND tag = ?", [row[0], old])
+        pin_to(conn, row[0], [new])
+        return True
+
+    moved = await datasette.get_database("inspo").execute_write_fn(write)
+    return Response.json({"ok": moved}, status=200 if moved else 404)
+
+
+async def inspo_delete(request, datasette):
+    form = await request.post_vars()
+
+    await datasette.get_database("inspo").execute_write_fn(lambda conn: delete_pins(conn, [form.get("id")]))
+    return back("/inspo", board=form.get("board"), msg="Deleted.")
+
+
+async def inspo_file(request, datasette):
+    name = request.url_vars["name"].lower()
+    path = INSPO_DIR / name
+    if not INSPO_FILE_RE.match(name) or not path.is_file():
+        return Response.text("No such picture.", status=404)
+    # The name is made from the contents, so the browser can keep it for good
+    return Response(await asyncio.to_thread(path.read_bytes), content_type=INSPO_TYPES[name.rsplit(".", 1)[1]],
+                    headers={"cache-control": "private, max-age=31536000, immutable", "x-content-type-options": "nosniff"})
 
 
 # The quote at the top of Home mixes your own quotes with ZenQuotes' free "quote of the day"
@@ -4983,6 +5199,16 @@ ROUTES = {
         (r"^/finance/delete$", finance_delete),
         (r"^/finance/budget$", budget_save),
         (r"^/finance/category$", category_save),
+    ],
+    "inspo": [
+        (r"^/inspo$", inspo),
+        (r"^/inspo/add$", inspo_add),
+        (r"^/inspo/save$", inspo_save),
+        (r"^/inspo/move$", inspo_move),
+        (r"^/inspo/order$", inspo_order),
+        (r"^/inspo/delete$", inspo_delete),
+        (r"^/(?P<book>inspo)/tags$", notebook_tags),
+        (r"^/inspo/file/(?P<name>[^/]+)$", inspo_file),
     ],
     "work": [
         (r"^/work$", uni),

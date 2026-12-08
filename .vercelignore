@@ -5,6 +5,7 @@ backups/
 settings.json
 settings.json.tmp
 features
+/inspo/
 scrapers/
 obsidian/
 skyyskin/

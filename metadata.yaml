@@ -104,6 +104,15 @@ databases:
         description: Every thought with its tags.
       tag_counts:
         description: How many thoughts each tag has.
+  inspo:
+    description: Inspo - pictures and notes pinned to boards. Day-to-day at /inspo.
+    tables:
+      items:
+        description: Everything pinned. file is a picture's name in the inspo folder (empty for a note).
+      tags:
+        description: The boards. Renaming one here renames it on its pins; deleting one takes it off them.
+      item_tags:
+        description: Which pin is on which board.
   work:
     description: Work - courses and their tasks (assignments, exams...) with deadlines and priorities. Day-to-day at /work.
     tables:

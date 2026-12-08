@@ -29,6 +29,7 @@ ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook 
 - [Calendar and Todoist windows](#calendar-and-todoist-windows)
 - [Expenses from Obsidian](#expenses-from-obsidian)
 - [Plans in Obsidian](#plans-in-obsidian)
+- [Inspo](#inspo)
 - [Commands](#commands)
 - [The online demo](#the-online-demo)
 - [Credits](#credits)
@@ -47,6 +48,7 @@ ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook 
 - **Finance**: expenses against a daily and a monthly budget (with a pie of where it went), savings balances by month, and your investments (read from Interactive Brokers and Wise if you connect them). Expenses can also be jotted in your Obsidian daily notes and logged with one command ([Expenses from Obsidian](#expenses-from-obsidian)).
 - **eLearn**: with `elearn` installed, Courses and Faculty tabs that read Sunway University's eLearn and Outlook ([eLearn and Outlook](#elearn-and-outlook)); Settings holds your courses, the eLearn sign-in and the Todoist token.
 - **Quotes** and **Thoughts**: little notebooks with tags.
+- **Inspo**: a pinboard for pictures, notes and links, split into boards ([Inspo](#inspo)).
 - **Planner**: your Todoist tasks beside a week of your calendars, as a tab ([Planner](#planner)).
 
 Keys: Tab and Shift+Tab move between fields and buttons, as on any web page; Esc leaves the field you're typing in and / goes to the page's first one; [ and ] step through the top menu and ? (or the question mark in the top bar) lists the keys; f puts small letters on everything you can click or type in, and typing them uses it (as in Vimium); Shift+1, 2, 3... open a page's tabs in order (the number sits faint in each tab's corner), like Investments or Expenses on Finance (pages are picked from the top menu; right-click Workouts or Finance there to jump straight to its stats, or Expenses for Finance). In the workout log form, Enter steps from the exercise to reps, weight and the next set, and Ctrl+Enter logs it. A drag handle with focus moves its row with the up and down arrow keys.
@@ -90,7 +92,7 @@ ln -s "$PWD/bin/skyydb" ~/.local/bin/skyydb   # any folder on your PATH works
 
 ## Choose your features
 
-The features are `chinese` (the Language page), `workouts`, `finance`, `work`, `elearn` (the eLearn page's Courses and Faculty tabs, for Sunway University students), `quotes`, `thoughts` and `planner` (no database of its own). Install just the ones you want:
+The features are `chinese` (the Language page), `workouts`, `finance`, `work`, `elearn` (the eLearn page's Courses and Faculty tabs, for Sunway University students), `quotes`, `thoughts`, `inspo` and `planner` (no database of its own). Install just the ones you want:
 
 ```bash
 skyydb install finance workouts chinese
@@ -105,7 +107,7 @@ skyydb             # starts the app and opens http://127.0.0.1:8001 in your brow
 skyydb autostart   # optional: start it whenever you log in (skyydb autostart off undoes it)
 ```
 
-Each page has a plain address: `/language`, `/workouts`, `/finance`, `/quotes`, `/thoughts`, `/work`, `/planner` and `/settings` (any case works, `/Language` too). The raw data of each database is at `/<database>-db`, e.g. `/finance-db/expenses`.
+Each page has a plain address: `/language`, `/workouts`, `/finance`, `/quotes`, `/thoughts`, `/inspo`, `/work`, `/planner` and `/settings` (any case works, `/Language` too). The raw data of each database is at `/<database>-db`, e.g. `/finance-db/expenses`.
 
 ## Settings
 
@@ -216,6 +218,12 @@ cp obsidian/main.js obsidian/manifest.json "<your vault>/.obsidian/plugins/skyyd
 ## Plans in Obsidian
 
 On **Workouts → Settings**, under **Plans in Obsidian**, give the path of a note in your vault (`~/Notes/Workouts.md`, say; it's made if it isn't there yet). Every plan is written into it: a `# heading` per plan, its notes, then a table of its exercises with the columns that plan fills in (sets, reps, weight, notes). The note is rewritten whenever you add, save, reorder or delete a plan (on the Plans tab or on the raw data pages) and when the app starts. Only the part between its two `%%` marker lines is the app's, so the note's properties and anything you write above or below them stay. Change plans in skyydb: edits inside that part get overwritten.
+
+## Inspo
+
+Drop pictures anywhere on the page, paste with Ctrl+V (a screenshot, some words, a link), or press **+ Add**. A link to a picture downloads the picture; any other link is kept as a link. Boards sit at the top as #hashtags, each a page of its own, and whatever you drop or paste while a board is open goes on it. The page opens on the first board (drag the hashtags to reorder them). Drag a pin onto another #board to move it there. Everything is on at least one board, so deleting a board also deletes what's only on it. Click a pin to see it big, change its words, link or boards, or delete it (← and → move between pins). Boards are made, renamed and deleted under the page's **Settings**.
+
+Pictures (PNG, JPEG, GIF, WebP or AVIF, up to 40 MB each) are saved in the `inspo/` folder here, out of git, and copied to `backups/inspo/` with the daily backup; a deleted picture is moved there too.
 
 ## Commands
 

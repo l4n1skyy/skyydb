@@ -6,6 +6,7 @@
 backups/
 __pycache__/
 features
+/inspo/
 
 # Settings from the Settings page (page names, locks, the password hash)
 settings.json
