@@ -410,13 +410,39 @@ function initPage() {
   if (board) {
     const add = $("#pin-add"), view = $("#pin-view"), pins = $$(".pin", board);
     let at = 0;
+    const stopPlayer = () => {
+      const player = $(".pin-show video", view);
+      if (!player.hasAttribute("src")) return;
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+    };
+    view?.addEventListener("close", stopPlayer);
+    // A video plays silently while the pointer is on it
+    for (const pin of pins) {
+      const video = $("video", pin);
+      if (!video) continue;
+      pin.addEventListener("mouseenter", () => video.play().catch(() => {}));
+      pin.addEventListener("mouseleave", () => video.pause());
+      // HEVC from a phone, say: no picture to show
+      const check = () => (video.error || (video.readyState && !video.videoWidth)) && pin.classList.add("unplayable");
+      video.addEventListener("loadedmetadata", check);
+      video.addEventListener("error", check);
+      check();
+    }
     const show = (i) => {
       at = (i + pins.length) % pins.length;
       const { id, file, text, source, tags } = pins[at].dataset, form = $("form", view), img = $(".pin-show img", view);
-      const url = file ? `/inspo/file/${file}` : "";
-      img.hidden = !file;
-      img.src = url;
+      const url = file ? `/inspo/file/${file}` : "", { video } = pins[at].dataset, player = $(".pin-show video", view);
+      img.hidden = !file || !!video;
+      if (img.hidden) img.removeAttribute("src"); else img.src = url;
       img.alt = text || "Picture";
+      stopPlayer();
+      player.hidden = !video;
+      if (video) {
+        player.src = url;
+        player.play().catch(() => {});  // the browser may want a click first
+      }
       $(".pin-show p", view).textContent = file ? "" : text || source;
       const open = $("[data-open]", view), link = $("[data-link]", view);
       open.hidden = !file;
@@ -449,6 +475,14 @@ function initPage() {
         // A small copy follows the pointer, so the #boards stay in sight
         const ghost = pin.cloneNode(true);
         ghost.classList.add("pin-ghost");
+        const video = $("video", pin);
+        if (video) {  // a copied video is blank: stand a still of it in its place
+          const still = document.createElement("canvas");
+          still.width = 104;
+          still.height = Math.round(104 * (video.videoHeight / video.videoWidth || 0.56));
+          still.getContext("2d").drawImage(video, 0, 0, still.width, still.height);
+          $("video", ghost).replaceWith(still);
+        }
         document.body.append(ghost);
         e.dataTransfer.setDragImage(ghost, 20, 20);
         setTimeout(() => ghost.remove());
@@ -480,7 +514,7 @@ function initPage() {
     for (const b of $$("[data-step]", view)) b.addEventListener("click", () => show(at + +b.dataset.step));
     $("[data-close]", view).addEventListener("click", () => view.close());
     view.addEventListener("keydown", (e) => {
-      if (e.target.closest("input, textarea") || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      if (e.target.closest("input, textarea, video") || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
       e.preventDefault();
       show(at + (e.key === "ArrowRight" ? 1 : -1));
     });
@@ -807,11 +841,12 @@ function initPage() {
 
 initPage();
 
-// --- Inspo: drop or paste pictures, words or links anywhere on a board to pin them ------
+// --- Inspo: drop or paste pictures, videos, words or links anywhere on a board to pin them ------
 
 async function pinThings(files, text, boards, newBoards = "") {
   const added = [], problems = [];
-  // One request per picture, so a big batch never hits the upload limit; words go with each
+  document.body.classList.add("pinning");  // a video can take a moment
+  // One request per file, so a big batch never hits the upload limit; words go with each
   for (const file of files.length ? files : [null]) {
     const body = new FormData();
     if (file) body.append("file", file, file.name || "pasted");
@@ -825,9 +860,10 @@ async function pinThings(files, text, boards, newBoards = "") {
       added.push(result.added);
       problems.push(...result.problems);
     } catch {
-      problems.push(`Couldn't pin ${file?.name || "that"} (pictures can be 40 MB at most).`);
+      problems.push(`Couldn't pin ${file?.name || "that"} (pictures can be 40 MB at most, videos 500 MB).`);
     }
   }
+  document.body.classList.remove("pinning");
   const n = added.reduce((a, b) => a + b, 0);
   reloadBoard(n ? `Pinned ${n}.` : "", problems.join(" "));
 }
@@ -843,12 +879,12 @@ function reloadBoard(msg, error = "") {
   return go(url.href, false);
 }
 
-// What a drop or a paste holds: picture files, else a picture's address, else the words
+// What a drop or a paste holds: picture and video files, else the address of one, else the words
 function pinnable(data) {
-  const files = [...data.files].filter((f) => f.type.startsWith("image/"));
+  const files = [...data.files].filter((f) => /^(image|video)\//.test(f.type));
   if (files.length) return { files, text: "" };
   const html = data.getData("text/html");
-  const src = html && new DOMParser().parseFromString(html, "text/html").querySelector("img")?.src;
+  const src = html && new DOMParser().parseFromString(html, "text/html").querySelector("img, video[src], video source")?.src;
   const link = data.getData("text/uri-list").split("\n").find((l) => l && !l.startsWith("#"));
   const text = /^https?:/i.test(src || "") ? src : (link || data.getData("text/plain"));
   return { files: [], text: text.trim() };

@@ -4063,50 +4063,74 @@ async def notebook_tags(request, datasette):
     return back(f"/{book['name']}", view="settings", msg=msg)
 
 
-# --- Inspo: a pinboard of pictures and notes ------------------------------------------
+# --- Inspo: a pinboard of pictures, videos and notes ------------------------------------------
 
-# The pictures are files here, out of git, named after their contents; inspo.db says what's pinned
+# The pictures and videos are files here, out of git, named after their contents; inspo.db says what's pinned
 INSPO_DIR = ROOT / "inspo"
-INSPO_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp", "avif": "image/avif"}
-INSPO_FILE_RE = re.compile(r"^[0-9a-f]{24}\.(png|jpg|gif|webp|avif)$")
+INSPO_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp", "avif": "image/avif",
+               "mp4": "video/mp4", "webm": "video/webm"}
+INSPO_VIDEOS = ("mp4", "webm")
+INSPO_FILE_RE = re.compile(rf"^[0-9a-f]{{24}}\.({'|'.join(INSPO_TYPES)})$")
 INSPO_MAX = 40 * 1024 * 1024  # per picture
+INSPO_VIDEO_MAX = 500 * 1024 * 1024  # per video
 LINK_RE = re.compile(r"https?://\S+", re.I)
 
 
-def image_type(data):
-    """What kind of picture these bytes are, or None. No SVG: it can carry scripts."""
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+def media_type(head):
+    """What kind of picture or video a file starting with these bytes is, or None. No SVG: it can carry scripts."""
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
         return "png"
-    if data.startswith(b"\xff\xd8\xff"):
+    if head.startswith(b"\xff\xd8\xff"):
         return "jpg"
-    if data[:6] in (b"GIF87a", b"GIF89a"):
+    if head[:6] in (b"GIF87a", b"GIF89a"):
         return "gif"
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
         return "webp"
-    if data[4:12] in (b"ftypavif", b"ftypavis"):
+    if head[4:12] in (b"ftypavif", b"ftypavis"):
         return "avif"
+    # MP4 and a phone's MOV are the same container; HEIC photos and M4A sound use it too
+    if head[4:8] == b"ftyp" and head[8:12] not in (b"heic", b"heix", b"mif1", b"msf1", b"M4A ", b"M4B "):
+        return "mp4"
+    if head.startswith(b"\x1a\x45\xdf\xa3") and b"webm" in head:
+        return "webm"
     return None
 
 
-def keep_image(data):
-    name = f"{hashlib.sha256(data).hexdigest()[:24]}.{image_type(data)}"
+def keep_media(source):
+    """Save a picture or video from an open file and return its name, or None when it's neither
+    or too big. Read a piece at a time, so a video never sits in memory. Blocking."""
+    head = source.read(64)
+    kind = media_type(head)
+    if not kind:
+        return None
+    limit = INSPO_VIDEO_MAX if kind in INSPO_VIDEOS else INSPO_MAX
     INSPO_DIR.mkdir(exist_ok=True)
-    if not (INSPO_DIR / name).exists():
-        part = INSPO_DIR / (name + ".part")
-        part.write_bytes(data)
+    part = INSPO_DIR / (secrets.token_hex(8) + ".part")
+    digest, size, chunk = hashlib.sha256(), 0, head
+    try:
+        with part.open("wb") as out:
+            while chunk:
+                size += len(chunk)
+                if size > limit:
+                    return None
+                digest.update(chunk)
+                out.write(chunk)
+                chunk = source.read(1024 * 1024)
+        name = f"{digest.hexdigest()[:24]}.{kind}"
         part.replace(INSPO_DIR / name)
-    return name
+        return name
+    finally:
+        part.unlink(missing_ok=True)
 
 
-def fetch_image(url):
-    """The picture at a link, or None when there's no picture there. Blocking."""
+def fetch_media(url):
+    """Keep the picture or video at a link, or None when there's neither there. Blocking."""
     try:
         request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) skyydb"})
         with urllib.request.urlopen(request, timeout=20) as response:
-            data = response.read(INSPO_MAX + 1)
+            return keep_media(response)
     except (OSError, ValueError):
         return None
-    return data if len(data) <= INSPO_MAX and image_type(data) else None
 
 
 def picked_boards(ticked, new):
@@ -4120,17 +4144,17 @@ def pin_to(conn, item_id, boards):
 
 
 def delete_pins(conn, ids):
-    """Unpin for good. A picture nothing else uses moves to backups/inspo, in case it was a mistake."""
+    """Unpin for good. A file nothing else uses moves to backups/inspo, in case it was a mistake."""
     for item_id in ids:
         row = conn.execute("SELECT file FROM items WHERE id = ?", [item_id]).fetchone()
         conn.execute("DELETE FROM items WHERE id = ?", [item_id])
         if not row or not INSPO_FILE_RE.match(row[0]) or conn.execute("SELECT 1 FROM items WHERE file = ?", [row[0]]).fetchone():
             continue
-        picture = INSPO_DIR / row[0]
-        if picture.exists():
+        saved = INSPO_DIR / row[0]
+        if saved.exists():
             copies = ROOT / "backups" / "inspo"
             copies.mkdir(parents=True, exist_ok=True)
-            picture.replace(copies / row[0])
+            saved.replace(copies / row[0])
 
 
 async def inspo_boards(db):
@@ -4158,6 +4182,8 @@ async def inspo(request, datasette):
     if board not in {b["name"].lower() for b in boards}:
         board = boards[0]["name"].lower() if boards else ""
     items = [e for e in items if board in (t.lower() for t in e["tags"])]
+    for e in items:
+        e["video"] = e["file"].rsplit(".", 1)[-1] in INSPO_VIDEOS
     colours = {**MOCHA, **palette()}
     papers = [colours[c] for c in ("yellow", "pink", "green", "blue", "mauve", "peach")]
     for e in items:  # each keeps its own tilt and colours, from its number
@@ -4168,9 +4194,10 @@ async def inspo(request, datasette):
 
 
 async def inspo_add(request, datasette):
-    """Pin pictures (uploaded), words, or a link: a link to a picture is downloaded, any other
-    is kept as a link. Words sent with pictures become their caption. app.js asks for JSON."""
-    form = await request.form(files=True, max_file_size=INSPO_MAX)
+    """Pin pictures and videos (uploaded), words, or a link: a link to a picture or video is downloaded,
+    any other is kept as a link. Words sent with files become their caption. app.js asks for JSON."""
+    form = await request.form(files=True, max_file_size=INSPO_VIDEO_MAX,
+                              max_request_size=INSPO_VIDEO_MAX + 1024 * 1024)
     try:
         text = (form.get("text") or "").strip()
         boards = picked_boards(form.getlist("tag"), form.get("new_tags") or "")
@@ -4180,19 +4207,20 @@ async def inspo_add(request, datasette):
         for upload in form.getlist("file") if boards else []:
             if isinstance(upload, str) or not upload.filename:
                 continue
-            data = await upload.read()
-            if image_type(data):
-                pictures.append(keep_image(data))
+            name = await asyncio.to_thread(keep_media, upload._file)
+            if name:
+                pictures.append(name)
             else:
-                problems.append(f"{upload.filename} isn't a PNG, JPEG, GIF, WebP or AVIF picture.")
+                problems.append(f"Couldn't pin {upload.filename}: it takes PNG, JPEG, GIF, WebP and AVIF pictures "
+                                "up to 40 MB, and MP4, MOV and WebM videos up to 500 MB.")
     finally:
         form.close()
     link = text if LINK_RE.fullmatch(text) else ""
     words = "" if link else text
     if link and not pictures and boards:
-        data = await asyncio.to_thread(fetch_image, link)
-        if data:
-            pictures.append(keep_image(data))
+        name = await asyncio.to_thread(fetch_media, link)
+        if name:
+            pictures.append(name)
     new = [(name, words, link) for name in pictures]
     if not new and not problems and text:
         new = [("", words, link)]
@@ -4206,7 +4234,7 @@ async def inspo_add(request, datasette):
 
     await datasette.get_database("inspo").execute_write_fn(write)
     if not new and not problems:
-        problems = ["Nothing to pin: add a picture, some words or a link."]
+        problems = ["Nothing to pin: add a picture, a video, some words or a link."]
     if "application/json" in request.headers.get("accept", ""):
         return Response.json({"added": len(new), "problems": problems})
     return back("/inspo", board=boards[0] if boards else "", error=" ".join(problems),
@@ -4259,14 +4287,48 @@ async def inspo_delete(request, datasette):
     return back("/inspo", board=form.get("board"), msg="Deleted.")
 
 
+class FilePiece:
+    """A file, or the part of it a Range header asks for, sent a piece at a time: videos need
+    this to seek."""
+
+    def __init__(self, path, content_type, wanted):
+        self.path, size = path, path.stat().st_size
+        self.start, end, self.status = 0, size - 1, 200
+        match = re.fullmatch(r"bytes=(\d*)-(\d*)", wanted)
+        if match and any(match.groups()):
+            first, last = match.groups()
+            self.start = int(first) if first else max(size - int(last), 0)
+            end = min(int(last), size - 1) if first and last else size - 1
+            self.status = 206 if self.start <= end else 416
+        self.length = max(end - self.start + 1, 0)
+        # The name is made from the contents, so the browser can keep it for good
+        self.headers = {"content-type": content_type, "content-length": str(self.length), "accept-ranges": "bytes",
+                        "cache-control": "private, max-age=31536000, immutable", "x-content-type-options": "nosniff"}
+        if self.status != 200:
+            span = f"{self.start}-{end}" if self.status == 206 else "*"
+            self.headers["content-range"] = f"bytes {span}/{size}"
+
+    async def asgi_send(self, send):
+        await send({"type": "http.response.start", "status": self.status,
+                    "headers": [(k.encode(), v.encode()) for k, v in self.headers.items()]})
+        left = self.length
+        with self.path.open("rb") as source:
+            source.seek(self.start)
+            while left:
+                chunk = await asyncio.to_thread(source.read, min(left, 256 * 1024))
+                if not chunk:
+                    break
+                left -= len(chunk)
+                await send({"type": "http.response.body", "body": chunk, "more_body": True})
+        await send({"type": "http.response.body", "body": b""})
+
+
 async def inspo_file(request, datasette):
     name = request.url_vars["name"].lower()
     path = INSPO_DIR / name
     if not INSPO_FILE_RE.match(name) or not path.is_file():
-        return Response.text("No such picture.", status=404)
-    # The name is made from the contents, so the browser can keep it for good
-    return Response(await asyncio.to_thread(path.read_bytes), content_type=INSPO_TYPES[name.rsplit(".", 1)[1]],
-                    headers={"cache-control": "private, max-age=31536000, immutable", "x-content-type-options": "nosniff"})
+        return Response.text("No such file.", status=404)
+    return FilePiece(path, INSPO_TYPES[name.rsplit(".", 1)[1]], request.headers.get("range", ""))
 
 
 # The quote at the top of Home mixes your own quotes with ZenQuotes' free "quote of the day"

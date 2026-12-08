@@ -1,4 +1,4 @@
-{# Inspo (plugins/app.py): a pinboard of pictures and notes split into boards. Each is a #hashtag and the page opens on the first;
+{# Inspo (plugins/app.py): a pinboard of pictures, videos and notes split into boards. Each is a #hashtag and the page opens on the first;
    drop or paste anywhere to pin, drag a pin onto a #board to move it (app.js). Settings makes, renames and deletes boards. #}
 {% extends "app_base.html" %}
 {% block title %}{{ names.inspo }}{% endblock %}
@@ -26,22 +26,23 @@
 {% if view == "pins" %}
 <div class="pinboard" data-inspo="{{ board }}">
 {% for e in items %}
-  <a href="{{ '/inspo/file/' ~ e.file if e.file else '#pin-' ~ e.id }}" draggable="true" class="pin {{ 'picture' if e.file else 'paper' }}" style="--tilt: {{ e.tilt }}deg; --paper: {{ e.paper }}; --tape: {{ e.tape }}"
-          data-id="{{ e.id }}" data-file="{{ e.file }}" data-text="{{ e.text }}" data-source="{{ e.source }}" data-tags="{{ e.tags|tojson|forceescape }}">
-    {% if e.file %}<img src="/inspo/file/{{ e.file }}" alt="{{ e.text or 'Picture' }}" loading="lazy" draggable="false">{% endif %}
+  <a href="{{ '/inspo/file/' ~ e.file if e.file else '#pin-' ~ e.id }}" draggable="true" class="pin {{ 'picture' if e.file else 'paper' }}{{ ' video' if e.video }}" style="--tilt: {{ e.tilt }}deg; --paper: {{ e.paper }}; --tape: {{ e.tape }}"
+          data-id="{{ e.id }}" data-file="{{ e.file }}" data-video="{{ 1 if e.video else '' }}" data-text="{{ e.text }}" data-source="{{ e.source }}" data-tags="{{ e.tags|tojson|forceescape }}">
+    {% if e.video %}<video src="/inspo/file/{{ e.file }}#t=0.1" aria-label="{{ e.text or 'Video' }}" muted loop playsinline preload="metadata" draggable="false"></video>
+    {% elif e.file %}<img src="/inspo/file/{{ e.file }}" alt="{{ e.text or 'Picture' }}" loading="lazy" draggable="false">{% endif %}
     {% if e.text %}<span class="pin-text quill">{{ e.text }}</span>{% endif %}
     {% if e.host and not e.file %}<span class="pin-link">{{ e.host }}</span>{% endif %}
   </a>
 {% endfor %}
 </div>
 {% if not boards %}<p class="empty">No boards yet. <a href="?view=settings">Make one</a> to start pinning.</p>
-{% elif not items %}<p class="empty">Nothing on #{{ board }} yet. Drop pictures here, paste with Ctrl V, or press + Add.</p>{% endif %}
+{% elif not items %}<p class="empty">Nothing on #{{ board }} yet. Drop pictures or videos here, paste with Ctrl V, or press + Add.</p>{% endif %}
 
 <dialog class="unlock-dialog pin-add" id="pin-add" aria-label="Add">
   <form method="post" action="/inspo/add" enctype="multipart/form-data" autocomplete="off">
     <h2>Add</h2>
-    <label>Pictures <input type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" multiple></label>
-    <label>Words or a link <textarea name="text" rows="4" placeholder="a note, a caption for the pictures, or a picture's address"></textarea></label>
+    <label>Pictures or videos <input type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,video/mp4,video/webm,video/quicktime" multiple></label>
+    <label>Words or a link <textarea name="text" rows="4" placeholder="a note, a caption for the files, or the address of a picture or video"></textarea></label>
     {{ board_picks(board) }}
     <div class="actions"><button class="btn primary">Pin it</button></div>
   </form>
@@ -57,7 +58,7 @@
     <button type="button" class="btn small" data-close autofocus>Close</button>
   </div>
   <div class="pin-body">
-    <div class="pin-show"><img alt=""><p class="quill"></p></div>
+    <div class="pin-show"><img alt=""><video controls loop playsinline hidden></video><p class="quill"></p></div>
     <form method="post" action="/inspo/save" autocomplete="off">
       <input type="hidden" name="id">
       <input type="hidden" name="board" value="{{ board }}">

@@ -1,11 +1,11 @@
--- Inspo: pictures and notes pinned to boards. `skyydb` applies this file every time it runs, so it
+-- Inspo: pictures, videos and notes pinned to boards. `skyydb` applies this file every time it runs, so it
 -- only creates what's missing; views and triggers are rebuilt so edits here take effect.
--- A board is a tag, so something can be on several; the app keeps everything on at least one. The pictures are files in inspo/ (next to
+-- A board is a tag, so something can be on several; the app keeps everything on at least one. The pictures and videos are files in inspo/ (next to
 -- this folder), named after their contents; the rows here only point at them.
 
 CREATE TABLE IF NOT EXISTS items (
     id     INTEGER PRIMARY KEY,
-    file   TEXT NOT NULL DEFAULT '',  -- a picture's name in inspo/ (empty = a note)
+    file   TEXT NOT NULL DEFAULT '',  -- a picture's or video's name in inspo/ (empty = a note)
     text   TEXT NOT NULL DEFAULT '',  -- the note, or a picture's caption
     source TEXT NOT NULL DEFAULT '',  -- the link it came from
     added  TEXT NOT NULL DEFAULT (date('now', 'localtime'))

@@ -237,7 +237,7 @@ def backup(force=False):
         made.append(target.name)
         for old in sorted(folder.glob(f"{name}-*.db"))[:-KEEP_BACKUPS]:
             old.unlink()
-    # Inspo's pictures never change once saved: copy the ones the backup folder doesn't have yet
+    # Inspo's pictures and videos never change once saved: copy the ones the backup folder doesn't have yet
     if "inspo" in installed():
         copies = folder / "inspo"
         for picture in (DB_DIR / "inspo").glob("*"):
@@ -545,7 +545,7 @@ def status():
                 print(f"{name.capitalize()}: {n} {table}, {tags} tags")
             elif name == "inspo":
                 n, pictures, boards = conn.execute("SELECT count(*), count(*) FILTER (WHERE file <> ''), (SELECT count(*) FROM tags) FROM items").fetchone()
-                print(f"Inspo: {pictures} pictures, {n - pictures} notes, {boards} boards")
+                print(f"Inspo: {pictures} pictures and videos, {n - pictures} notes, {boards} boards")
             elif name == "elearn":
                 n, soon, last = conn.execute("""SELECT count(*), count(*) FILTER (WHERE kind = 'deadline' AND due >= datetime('now', 'localtime')),
                                                                  (SELECT max(at) FROM scrapes) FROM stream_items""").fetchone()

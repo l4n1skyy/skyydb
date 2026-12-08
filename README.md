@@ -48,7 +48,7 @@ ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook 
 - **Finance**: expenses against a daily and a monthly budget (with a pie of where it went), savings balances by month, and your investments (read from Interactive Brokers and Wise if you connect them). Expenses can also be jotted in your Obsidian daily notes and logged with one command ([Expenses from Obsidian](#expenses-from-obsidian)).
 - **eLearn**: with `elearn` installed, Courses and Faculty tabs that read Sunway University's eLearn and Outlook ([eLearn and Outlook](#elearn-and-outlook)); Settings holds your courses, the eLearn sign-in and the Todoist token.
 - **Quotes** and **Thoughts**: little notebooks with tags.
-- **Inspo**: a pinboard for pictures, notes and links, split into boards ([Inspo](#inspo)).
+- **Inspo**: a pinboard for pictures, videos, notes and links, split into boards ([Inspo](#inspo)).
 - **Planner**: your Todoist tasks beside a week of your calendars, as a tab ([Planner](#planner)).
 
 Keys: Tab and Shift+Tab move between fields and buttons, as on any web page; Esc leaves the field you're typing in and / goes to the page's first one; [ and ] step through the top menu and ? (or the question mark in the top bar) lists the keys; f puts small letters on everything you can click or type in, and typing them uses it (as in Vimium); Shift+1, 2, 3... open a page's tabs in order (the number sits faint in each tab's corner), like Investments or Expenses on Finance (pages are picked from the top menu; right-click Workouts or Finance there to jump straight to its stats, or Expenses for Finance). In the workout log form, Enter steps from the exercise to reps, weight and the next set, and Ctrl+Enter logs it. A drag handle with focus moves its row with the up and down arrow keys.
@@ -221,9 +221,9 @@ On **Workouts → Settings**, under **Plans in Obsidian**, give the path of a no
 
 ## Inspo
 
-Drop pictures anywhere on the page, paste with Ctrl+V (a screenshot, some words, a link), or press **+ Add**. A link to a picture downloads the picture; any other link is kept as a link. Boards sit at the top as #hashtags, each a page of its own, and whatever you drop or paste while a board is open goes on it. The page opens on the first board (drag the hashtags to reorder them). Drag a pin onto another #board to move it there. Everything is on at least one board, so deleting a board also deletes what's only on it. Click a pin to see it big, change its words, link or boards, or delete it (← and → move between pins). Boards are made, renamed and deleted under the page's **Settings**.
+Drop pictures or videos anywhere on the page, paste with Ctrl+V (a screenshot, some words, a link), or press **+ Add**. A link straight to a picture or video file downloads it; any other link (a YouTube page, say) is kept as a link. A video plays silently while the pointer is on it, and with sound and controls when you click it. Boards sit at the top as #hashtags, each a page of its own, and whatever you drop or paste while a board is open goes on it. The page opens on the first board (drag the hashtags to reorder them). Drag a pin onto another #board to move it there. Everything is on at least one board, so deleting a board also deletes what's only on it. Click a pin to see it big, change its words, link or boards, or delete it (← and → move between pins). Boards are made, renamed and deleted under the page's **Settings**.
 
-Pictures (PNG, JPEG, GIF, WebP or AVIF, up to 40 MB each) are saved in the `inspo/` folder here, out of git, and copied to `backups/inspo/` with the daily backup; a deleted picture is moved there too.
+Pictures (PNG, JPEG, GIF, WebP or AVIF, up to 40 MB each) and videos (MP4, MOV or WebM, up to 500 MB each) are saved in the `inspo/` folder here, out of git, and copied to `backups/inspo/` with the daily backup; a deleted one is moved there too. Videos are kept as they are, so one in a format your browser can't play (often HEVC from a phone) says so on its pin.
 
 ## Commands
 
