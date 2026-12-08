@@ -111,11 +111,11 @@ Each page has a plain address: `/language`, `/workouts`, `/finance`, `/quotes`, 
 
 ## Settings
 
-**Settings** (top right) is behind a password: the first time, it asks you to set one. It's where you:
+**Settings** (the cog, top right) is behind a password: the first time, it asks you to set one. It's where you:
 
 - **rename pages** (the menu, their headings and Home use the new names), give them an **icon** (a searchable picker of pixel icons) and **hide** them from the menu;
 - **order the menu**: drag a page by the dash handle on its row (or drag the names in the top menu itself);
-- **lock pages** with a password: a locked page shows blurred in the menu, its raw data is locked too, and on Home its widget is a blank card with a lock. Opening any of them (or **Unlock** in the top right) asks for the password in a popup, and typing it once unlocks every locked page. They stay open for a few minutes after you last used the app (you choose how many); **Lock** in the top right locks them again, and so does restarting the app;
+- **lock pages** with a password: a locked page shows blurred in the menu, its raw data is locked too, and on Home its widget is a blank card with a lock. Opening any of them (or the open lock in the top right) asks for the password in a popup, and typing it once unlocks every locked page. They stay open for a few minutes after you last used the app (you choose how many); the closed lock there locks them again, and so does restarting the app;
 - **choose Home's widgets**, switching each on or off, and the **clock font** (the big date): RuneScape Quill or Cozette;
 - **browse the raw data**: every database, opening Datasette's own pages (at `/<database>-db`) where you can see and edit every row.
 

@@ -53,10 +53,16 @@ html { background: var(--bg); scrollbar-gutter: stable; }
       </div>
     </details>
     {% endif %}
+    <span class="made-with">made with
+      <svg class="heart" viewBox="0 0 7 6" shape-rendering="crispEdges" role="img" aria-label="love">
+        <path d="M1 0h2v1h-2zM4 0h2v1h-2zM0 1h7v2h-7zM1 3h5v1h-5zM2 4h3v1h-3zM3 5h1v1h-1z"/>
+        <path class="shine" d="M1 1h2v1h-2zM1 2h1v1h-1z"/>
+      </svg>
+      by <span class="glint">l4n1skyy</span></span>
     <button type="button" class="top-link help-link" title="Keys (?)" aria-label="Keys" aria-haspopup="dialog"></button>
-    {% if any_open %}<form method="post" action="/lock"><input type="hidden" name="next" value="{{ here }}"><button class="top-link lock-again" title="Lock the locked pages again">Lock</button></form>
-    {% elif locked %}<a class="top-link unlock-link" href="/?unlock={{ here|urlencode }}" title="Type the password to open the locked pages">Unlock</a>{% endif %}
-    <a class="top-link settings-link" href="/settings"{% if page == "settings" %} aria-current="page"{% endif %}>Settings</a>
+    {% if any_open %}<form method="post" action="/lock"><input type="hidden" name="next" value="{{ here }}"><button class="top-link lock-again" title="Lock the locked pages again" aria-label="Lock"></button></form>
+    {% elif locked %}<a class="top-link unlock-link" href="/?unlock={{ here|urlencode }}" title="Type the password to open the locked pages" aria-label="Unlock"></a>{% endif %}
+    <a class="top-link settings-link" href="/settings" title="Settings" aria-label="Settings"{% if page == "settings" %} aria-current="page"{% endif %}></a>
   </div>
 </header>
 {% if demo %}
