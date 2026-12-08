@@ -144,11 +144,12 @@ def number(value):
 
 
 def local_start(m):
-    """'2026-11-08T07:12:33+0800' -> '2026-11-08 07:12:33' (the time where you were)"""
-    if m.get("start_time"):
-        return str(m["start_time"])[:19].replace("T", " ")
+    """'YYYY-MM-DD HH:MM:SS' where you were. start_date_local_raw is that wall-clock time counted as
+    if it were UTC; start_time is real UTC, so on its own it's turned into this computer's time."""
     if m.get("start_date_local_raw"):
         return datetime.fromtimestamp(int(m["start_date_local_raw"]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    if m.get("start_time"):
+        return datetime.strptime(m["start_time"], "%Y-%m-%dT%H:%M:%S%z").astimezone().strftime("%Y-%m-%d %H:%M:%S")
     return ""
 
 
