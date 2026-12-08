@@ -258,7 +258,7 @@ PX = {name: chr(int(code, 16)) for name, code in
 PIXICONS = {"pi:" + name: bits for source in ("icons.json", "extra.json")
             for name, bits in json.loads((ROOT / "static" / "fonts" / "pixicons" / source).read_text()).items()}
 # The sports icons the workout-plan picker offers (and nothing else; page icons below are free to roam)
-PLAN_ICONS = ("pi:sneaker", "pi:shoe", "pi:barbell", "pi:dumbbell", "pi:flex", "seedlings",
+PLAN_ICONS = ("pi:running-shoe", "pi:sneaker", "pi:shoe", "pi:barbell", "pi:dumbbell", "pi:flex", "seedlings",
               "pi:basketball", "pi:baseball", "pi:bowling-ball", "pi:ping-pong", "pi:bicycle",
               "pi:person-running", "pi:walk", "pi:person-biking", "pi:stationary-bike", "pi:stopwatch",
               "pi:tennis-racket", "pi:shuttlecock", "pi:ping-pong-racket", "pi:hand", "pi:kayak", "pi:goggles",
@@ -2302,9 +2302,9 @@ async def workout_calendar(wo, month):
                 continue
             matched = day_plans(d) if d in lifted else []
             # Up to two icons: the plan(s) it was, and a shoe for a run; a dot when there's more
-            icons = [p["icon"] for p in matched] + (["pi:sneaker"] if d in ran else [])
+            icons = [p["icon"] for p in matched] + (["pi:running-shoe"] if d in ran else [])
             if d in ran and len(icons) > 2:
-                icons = icons[:1] + ["pi:sneaker"] + icons[1:-1]
+                icons = icons[:1] + ["pi:running-shoe"] + icons[1:-1]
             days.append(dict(
                 day=d.day, iso=d.isoformat(), done=d in done, what=what(d), today=d == today, future=d > today,
                 icons=icons[:2], more=len(icons) > 2,
