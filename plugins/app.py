@@ -2256,11 +2256,11 @@ async def schedule_date(request, datasette):
 
 
 async def workout_stats(wo, month):
-    # Favourite training days: the days you logged a workout on each weekday, all time (runs left
-    # out), as a heat strip: level 1-4 of the busiest weekday's count, 0 = never
-    lifted, _ = await workout_days(wo)
+    # Favourite training days: the days you logged a workout or ran on each weekday, all time (a day
+    # with both counts once), as a heat strip: level 1-4 of the busiest weekday's count, 0 = never
+    lifted, ran = await workout_days(wo)
     per_day = [0] * 7
-    for d in lifted:
+    for d in lifted.keys() | ran.keys():
         per_day[d.weekday()] += 1
     most = max(per_day)
     weekdays = [dict(letter=name[0], name=name, n=n, level=ceil(4 * n / most) if n else 0)
