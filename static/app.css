@@ -85,7 +85,7 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
 .top-link:hover { color: var(--text); background: var(--surface); }
 .top-link[aria-current] { color: var(--text); background: var(--surface-2); }
 /* My own pixel icons: the lock, open lock, question mark, cog, checkbox and toggle. One drawn pixel
-   (--art) is a whole number of screen pixels at the usual scales, so they stay sharp. */
+   (--art) is a whole number of screen pixels at 100, 125, 150 and 200%, so they stay sharp. */
 :root {
   --art: calc(4px / 3);  /* 2 screen pixels at 150% */
   --i-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h3v1h-3zM2 1h1v1h-1zM6 1h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM1 3h7v1h-7zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM1 9h7v1h-7z'/%3E%3C/svg%3E");
@@ -97,7 +97,8 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
   --i-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h8v1h-8zM0 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM2 2h2v1h-2zM9 2h1v1h-1zM0 3h1v1h-1zM2 3h2v1h-2zM9 3h1v1h-1zM0 4h1v1h-1zM9 4h1v1h-1zM1 5h8v1h-8z'/%3E%3C/svg%3E");
   --i-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h8v1h-8zM0 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM6 2h2v1h-2zM9 2h1v1h-1zM0 3h1v1h-1zM6 3h2v1h-2zM9 3h1v1h-1zM0 4h1v1h-1zM9 4h1v1h-1zM1 5h8v1h-8z'/%3E%3C/svg%3E");
 }
-@media (max-resolution: 1.25dppx) { :root { --art: 2px; } }
+@media (max-resolution: 1.1dppx) { :root { --art: 2px; } }
+@media (min-resolution: 1.2dppx) and (max-resolution: 1.3dppx) { :root { --art: 1.6px; } }  /* 2 screen pixels at 125% */
 @media (min-resolution: 1.75dppx) { :root { --art: 1.5px; } }
 .help-link::before, .settings-link::before, .lock-again::before, .unlock-link::before, .lock-glyph::before, .main-nav a.locked::before {
   content: ""; display: inline-block; flex: none; vertical-align: middle;
@@ -1106,7 +1107,7 @@ main.loading { opacity: 0.45; }
   color: var(--muted); text-decoration: none; border-radius: inherit; transition: color 0.15s;
 }
 .locked-cover .lock-glyph { color: inherit; }
-.locked-cover .lock-glyph::before { --art: 2.6667px; }
+.locked-cover .lock-glyph::before { width: calc(18 * var(--art)); height: calc(20 * var(--art)); }  /* double size */
 .locked-cover:hover { color: var(--accent); }
 
 /* --- Settings ------------------------------------------------------------------- */
