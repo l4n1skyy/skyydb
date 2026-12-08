@@ -36,13 +36,12 @@
 {% endfor %}
 </div>
 {% if not boards %}<p class="empty">No boards yet. <a href="?view=settings">Make one</a> to start pinning.</p>
-{% elif not items %}<p class="empty">Nothing on #{{ board }} yet. Drop pictures or videos here, paste with Ctrl V, or press + Add.</p>{% endif %}
+{% elif not items %}<p class="empty">Nothing on #{{ board }} yet. Drop pictures or videos here, paste with Ctrl V, or press + Add for words.</p>{% endif %}
 
 <dialog class="unlock-dialog pin-add" id="pin-add" aria-label="Add">
-  <form method="post" action="/inspo/add" enctype="multipart/form-data" autocomplete="off">
+  <form method="post" action="/inspo/add" autocomplete="off">
     <h2>Add</h2>
-    <label>Pictures or videos <input type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,video/mp4,video/webm,video/quicktime" multiple></label>
-    <label>Words or a link <textarea name="text" rows="4" placeholder="a note, a caption for the files, or the address of a picture or video"></textarea></label>
+    <label>Words <textarea name="text" rows="4" placeholder="a note or a link"></textarea></label>
     {{ board_picks(board) }}
     <div class="actions"><button class="btn primary">Pin it</button></div>
   </form>
@@ -55,20 +54,18 @@
     <a class="icon" data-open target="_blank" rel="noopener">full size</a>
     <a class="icon" data-link target="_blank" rel="noopener noreferrer">source</a>
     <span class="spacer"></span>
+    <button class="icon danger" form="pin-edit" formaction="/inspo/delete" data-confirm-click="Delete this from your inspo?">Delete</button>
     <button type="button" class="btn small" data-close autofocus>Close</button>
   </div>
   <div class="pin-body">
     <div class="pin-show"><img alt=""><video controls loop playsinline hidden></video><p class="quill"></p></div>
-    <form method="post" action="/inspo/save" autocomplete="off">
+    <form id="pin-edit" method="post" action="/inspo/save" autocomplete="off">
       <input type="hidden" name="id">
       <input type="hidden" name="board" value="{{ board }}">
       <label>Words <textarea name="text" rows="4"></textarea></label>
       <label>Link <input name="source"></label>
       {{ board_picks("") }}
-      <div class="actions">
-        <button class="btn primary">Save</button>
-        <button class="icon danger" formaction="/inspo/delete" data-confirm-click="Delete this from your inspo?">Delete</button>
-      </div>
+      <div class="actions"><button class="btn primary">Save</button></div>
     </form>
   </div>
 </dialog>

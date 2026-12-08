@@ -404,7 +404,7 @@ function initPage() {
     });
   }
 
-  // --- Inspo: + Add opens its popup; a pin opens big, with its words and boards to change
+  // --- Inspo: + Add opens its popup for words; a pin opens big (a note with its words and boards to change)
 
   const board = $("[data-inspo]");
   if (board) {
@@ -455,6 +455,7 @@ function initPage() {
       open.href = url;
       link.hidden = !/^https?:\/\//i.test(source);
       link.href = link.hidden ? "" : source;
+      form.hidden = !!file;  // a picture or video has the popup to itself
       form.elements.id.value = id;
       form.elements.text.value = text;
       form.elements.source.value = source;
@@ -531,7 +532,7 @@ function initPage() {
       const newBoards = data.get("new_tags").trim();
       let picked = data.getAll("tag");
       if (!picked.length && !newBoards && from) picked = [from];  // nothing ticked: the board you're on
-      pinThings(data.getAll("file").filter((f) => f.size), data.get("text").trim(), picked, newBoards);
+      pinThings([], data.get("text").trim(), picked, newBoards);
     });
   }
 

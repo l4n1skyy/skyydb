@@ -1532,12 +1532,13 @@ svg.pxi { width: 0.9167em; height: 0.9167em; display: inline-block; vertical-ali
 @media (prefers-reduced-motion: reduce) { .pin { transition: none; } }
 
 .pin-add { width: min(460px, calc(100vw - 32px)); }
-.pin-add form, .pin-view form { display: flex; flex-direction: column; gap: 12px; }
+.pin-add form, .pin-view form:not([hidden]) { display: flex; flex-direction: column; gap: 12px; }
 .pin-add h2 { margin: 0; }
 .pin-view { width: min(1040px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
 .pin-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .pin-bar .spacer { flex: 1; }
 .pin-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
+.pin-body:has(form[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .pin-show img:not([hidden]), .pin-show video:not([hidden]) { display: block; max-width: 100%; max-height: calc(100vh - 150px); margin: 0 auto; }
 .pin-show p { margin: 0; max-height: calc(100vh - 150px); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .pin-body { grid-template-columns: 1fr; } }
