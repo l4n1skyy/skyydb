@@ -1806,7 +1806,7 @@ async def strava_sync_route(request, datasette):
         return Response.json({"started": started, "running": strava_running(), "problem": problem,
                               "count": (await one(wo, "SELECT count(*) AS n FROM strava_activities"))["n"]})
     return back("/workouts", view="settings", **({"error": problem} if problem else
-                {"msg": "Reading your Strava activities… this page shows how it went when you come back."}))
+                {"msg": "Reading your Strava activities… this page updates when it's done."}))
 
 
 async def strava_status(request, datasette):
@@ -4224,7 +4224,7 @@ async def uni(request, datasette):
         ctx["todoist"] = dict(saved=TODOIST_FILE.exists(), env=bool(os.environ.get("TODOIST_API_TOKEN")))
         if "elearn" in FEATURES:
             creds = elearn_credentials()
-            ctx["elearn_login"] = dict(user=creds.get("ELEARN_USER", ""), saved=bool(creds.get("ELEARN_PASS")), ready=ANNOUNCEMENTS_PYTHON.exists())
+            ctx["elearn_login"] = dict(user=creds.get("ELEARN_USER", ""), saved=bool(creds.get("ELEARN_PASS")), ready=ANNOUNCEMENTS_PYTHON.exists(), signing_in=signing_in())
     return await render(datasette, request, "app_work.html", **ctx)
 
 
@@ -4329,6 +4329,14 @@ GENERIC_NAME_WORDS = {"project", "projects", "system", "systems", "computer", "c
                       "community", "introduction", "fundamentals", "principles", "programming", "engineering", "technology", "design",
                       "development", "management", "applications", "communication"}
 _refresh = {}  # "proc": the refresh that is running
+
+
+_sign_in = {}  # "proc": the eLearn or Outlook sign-in window, while it's open
+
+
+def signing_in():
+    proc = _sign_in.get("proc")
+    return bool(proc) and proc.poll() is None
 
 
 def refresh_running():
@@ -4681,8 +4689,8 @@ async def announcements_course(request, datasette):
 
 
 async def announcements_status(request, datasette):
-    """Is a refresh running? (the page polls this and reloads itself once, when it is done)"""
-    return Response.json({"running": refresh_running()})
+    """Is a refresh or a sign-in window going? (the page polls this and reloads itself once, when it is done)"""
+    return Response.json({"running": refresh_running(), "signing_in": signing_in()})
 
 
 async def announcements(request, datasette):
@@ -4754,7 +4762,7 @@ async def elearn_sign_in(request, datasette):
     if refresh_running():
         return back("/work", view="settings", error="A refresh is running; try again when it's done.")
     args = ["elearn.py", "login"] if which == "elearn" else ["outlook.py", "--show"]
-    subprocess.Popen([str(ANNOUNCEMENTS_PYTHON), "-I", str(ANNOUNCEMENTS_PROJECT / args[0]), *args[1:]], cwd=ANNOUNCEMENTS_PROJECT,
+    _sign_in["proc"] = subprocess.Popen([str(ANNOUNCEMENTS_PYTHON), "-I", str(ANNOUNCEMENTS_PROJECT / args[0]), *args[1:]], cwd=ANNOUNCEMENTS_PROJECT,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return back("/work", view="settings", msg="eLearn is opening in a browser window: sign in there (type the code if it asks), then close it."
                 if which == "elearn" else "Outlook is opening in a browser window: approve the sign-in on your phone; it closes by itself.")

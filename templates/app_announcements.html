@@ -70,13 +70,22 @@
 
 {% if an_running %}<script>
 // A refresh is running: wait quietly (the page stays as it is, filter included) and reload this same address once when it finishes
-const wait = setInterval(() => fetch('/work/announcements/status').then(r => r.json()).then(s => { if (!s.running) { clearInterval(wait); location.reload(); } }).catch(() => {}), 3000);
+// (in a block: switching tabs runs these scripts again on the same page, where a second top-level const is an error)
+{
+  const tabs = document.querySelector('.an-subtabs');
+  const wait = setInterval(() => fetch('/work/announcements/status').then(r => r.json()).then(s => {
+    if (!tabs.isConnected) clearInterval(wait);  // you've moved to another page: leave it alone
+    else if (!s.running) { clearInterval(wait); location.reload(); }
+  }).catch(() => {}), 3000);
+}
 </script>{% endif %}
 
 <script>
 // The "Refreshing…" banner comes from ?msg= in the address: take it out, so the reload after a refresh doesn't show it again
-const address = new URL(location.href);
-if (address.searchParams.has('msg')) { address.searchParams.delete('msg'); history.replaceState(null, '', address); }
+{
+  const address = new URL(location.href);
+  if (address.searchParams.has('msg')) { address.searchParams.delete('msg'); history.replaceState(null, '', address); }
+}
 // Each list shows its newest {{ first }} (see .an-list in app.css); its button shows the rest, still in date order
 document.querySelectorAll('.an-show-all').forEach(b => b.addEventListener('click', () => {
   b.previousElementSibling.classList.add('all');

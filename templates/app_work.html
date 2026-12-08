@@ -52,7 +52,7 @@
 {% set el = elearn_login %}
 {# Announcements sign in to eLearn and Outlook as you: the ID and password are written to
    ~/.config/elearn/credentials (only you can read it), never into this folder; the password isn't shown again #}
-<section class="panel elearn-login">
+<section class="panel elearn-login"{% if el.signing_in %} data-signing-in{% endif %}>
   <h2>eLearn and Outlook</h2>
   <p class="muted">Announcements sign in as you. Kept only on this computer, readable by you alone.</p>
   <form class="inline-form" method="post" action="/work/elearn/credentials" autocomplete="off">

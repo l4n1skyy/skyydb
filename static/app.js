@@ -230,15 +230,19 @@ function initPage() {
   // --- Strava: opening Stats starts a sync when the last one is a while ago; the page asks how the
   // scraper is doing every few seconds and shows the new runs (or Settings' new status) when it's done
 
-  const stravaWatch = async (el, startCount) => {
+  const watchJob = async (el, status, startCount = null) => {
     for (let i = 0; i < 400 && el.isConnected; i++) {
       await new Promise((r) => setTimeout(r, 3000));
       try {
-        const s = await (await fetch("/workouts/strava/status")).json();
-        if (!s.running) {
+        const s = await (await fetch(status)).json();
+        if (!s.running && !s.signing_in) {
           if ((startCount === null || s.count !== startCount) && el.isConnected) {
+            // without ?msg=, or the "Reading your activities…" (or "sign in there") banner would come back with the page
+            const url = new URL(location.href);
+            url.searchParams.delete("msg");
+            history.replaceState(null, "", url);
             fetched.clear();
-            go(location.pathname + location.search, false);
+            go(url.href, false);
           }
           return;
         }
@@ -253,12 +257,15 @@ function initPage() {
           method: "POST", headers: { Accept: "application/json" }, body: new URLSearchParams({ when: "stale" }),
         });
         const result = await res.json();
-        if (result.started || result.running) stravaWatch(stravaSync, result.count);
+        if (result.started || result.running) watchJob(stravaSync, "/workouts/strava/status", result.count);
       } catch {}
     })();
   }
   const stravaStatus = $("[data-strava-status][data-running]");
-  if (stravaStatus) stravaWatch(stravaStatus, null);
+  if (stravaStatus) watchJob(stravaStatus, "/workouts/strava/status");
+  // eLearn > Settings: the same for its sign-in window
+  const signIn = $("[data-signing-in]");
+  if (signIn) watchJob(signIn, "/work/announcements/status");
 
   // --- History > Runs: search by name, pick a period, sort with the menu or by clicking a
   // column's heading (again flips it); the count and distance at the top follow what's shown
