@@ -60,6 +60,9 @@
         </li>
       {% endfor %}
       </ul>
+      <label class="clock-font">Clock font
+        <select name="clock_font">{% for key, name in clock_fonts.items() %}<option value="{{ key }}"{% if key == clock_font %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      </label>
       <noscript><button class="btn small">Save</button></noscript>
     </form>
 

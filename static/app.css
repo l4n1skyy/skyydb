@@ -963,6 +963,11 @@ table.costs td.n { width: 6.5em; }
 .home-date b { font-size: 2.8rem; font-weight: 700; line-height: 1; margin: 0; color: var(--text); }
 .home-date b + b { color: var(--accent); margin-top: 6px; }
 .home-date span { font-size: 0.75rem; color: var(--muted); margin-top: 10px; white-space: nowrap; }
+/* The clock in RuneScape Quill (Settings > Home). 128px/3 is 4 screen pixels per font pixel at
+   150%, about the size Cozette's has. */
+.home-date.quill-clock b, .home-date.quill-clock span { font-family: "rs-quill", var(--ui-font); font-weight: normal; font-synthesis: none; }
+.home-date.quill-clock b { font-size: calc(128px / 3); }
+.home-date.quill-clock span { font-size: 16px; }
 
 /* Home: compact Chinese panel — each word is one horizontal card */
 .home .home-chinese { padding: 22px 22px; gap: 16px; }
@@ -1119,6 +1124,7 @@ main.loading { opacity: 0.45; }
 .pages-table th:nth-child(3), .pages-table th:nth-child(4), .pages-table td:nth-child(3), .pages-table td:nth-child(4) { text-align: center; width: 7em; }
 .settings-pages .actions input { width: min(260px, 100%); }
 .widget-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.clock-font { margin-top: 14px; }
 .form-stack { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
 .danger-text { color: var(--danger); }
 

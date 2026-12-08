@@ -249,7 +249,9 @@ WIDGETS = {
     "finance": dict(name="Today's budget", page="finance"),
     "work": dict(name="Uni tasks from Todoist", page="work"),
 }
-DEFAULT_SETTINGS = {"names": {}, "icons": {}, "order": [], "hidden": [], "locked": [], "widgets_off": [], "password": "", "unlock_minutes": 10}
+DEFAULT_SETTINGS = {"names": {}, "icons": {}, "order": [], "hidden": [], "locked": [], "widgets_off": [], "password": "", "unlock_minutes": 10,
+                    "clock_font": "quill"}
+CLOCK_FONTS = {"quill": "RuneScape Quill", "cozette": "Cozette"}  # Home's big date
 
 # Pixel icons, by name: the HackerNoon Pixel Icon Library font (static/fonts/hackernoon, MIT),
 # and Pixicons (static/fonts/pixicons, MIT; 11x11 bitmaps, drawn here as SVG), named "pi:<name>".
@@ -1385,7 +1387,7 @@ async def home(request, datasette):
     locked = locked_pages(datasette, request.cookies, s)
     db = lambda name: datasette.get_database(name) if name in FEATURES else None
     zh, wo, fi, un = db("chinese"), db("workouts"), db("finance"), db("work")
-    ctx = dict(page="home", show=show, shuffle=int(request.args.get("shuffle", "0")) if request.args.get("shuffle", "").isdigit() else 0)
+    ctx = dict(page="home", show=show, clock_font=s["clock_font"], shuffle=int(request.args.get("shuffle", "0")) if request.args.get("shuffle", "").isdigit() else 0)
     if show["chinese"] and zh:
         await sync(datasette)
         ctx["picks"] = await todays_words(zh, ctx["shuffle"])
@@ -5075,7 +5077,8 @@ async def settings_page(request, datasette):
                         size=file_size(Path(db.path).stat().st_size) if db.path else "",
                         page=names[owner] if owner else "", locked=owner in locked))
     return await render(datasette, request, "app_settings.html", page="settings", pages=pages, widgets=widgets, raw=raw,
-                        minutes=s["unlock_minutes"], page_icons=PAGE_ICONS)
+                        minutes=s["unlock_minutes"], page_icons=PAGE_ICONS,
+                        clock_font=s["clock_font"], clock_fonts=CLOCK_FONTS)
 
 
 async def settings_pages_save(request, datasette):
@@ -5104,7 +5107,7 @@ async def settings_pages_save(request, datasette):
 
 
 async def settings_widgets_save(request, datasette):
-    """Which widgets Home shows (the switches save as soon as they're flipped)"""
+    """Which widgets Home shows and the clock's font (saved as soon as they're changed)"""
     if request.method != "POST":
         return back("/settings")
     form = parse_qs((await request.post_body()).decode(), keep_blank_values=True)
@@ -5113,6 +5116,9 @@ async def settings_widgets_save(request, datasette):
     if not s["password"]:
         return back("/settings", error="Set a password first.")
     s["widgets_off"] = [k for k in s["widgets_off"] if k not in shown] + [k for k in WIDGETS if k in shown and k not in on]
+    font = (form.get("clock_font") or [""])[0]
+    if font in CLOCK_FONTS:
+        s["clock_font"] = font
     save_settings(s)
     return back("/settings", msg="Saved Home's widgets.")
 

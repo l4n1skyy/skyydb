@@ -8,7 +8,7 @@
 <div class="home">
   {% if show.date or show.quote %}
   <div class="home-top">
-    {% if show.date %}<div class="home-date"><b>{{ today.day }}</b><b>{{ today.month }}</b><span>{{ today.rest }}</span></div>{% endif %}
+    {% if show.date %}<div class="home-date{% if clock_font == "quill" %} quill-clock{% endif %}"><b>{{ today.day }}</b><b>{{ today.month }}</b><span>{{ today.rest }}</span></div>{% endif %}
     {% if show.quote and quote and "quotes" in locked %}
     <div class="home-quote locked-panel"><q class="quill">{{ quote.text }}</q> <span class="muted">— {{ quote.author }}</span>{{ cover("quotes") }}</div>
     {% elif show.quote and quote %}
