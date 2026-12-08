@@ -32,7 +32,8 @@
       <a href="?view=investments"{% if view == "investments" %} aria-current="page"{% endif %}>Investments</a>
       <a href="?view=stats"{% if view == "stats" %} aria-current="page"{% endif %}>Expenses</a>
     </div>
-    <p class="refresh-status muted small-print" data-refresh-status role="status"></p>
+    {# The demo fetches nothing, so it doesn't try #}
+    <p class="refresh-status muted small-print"{% if not demo %} data-refresh-status{% endif %} role="status"></p>
     <div class="tab-group">
       <a href="?view=settings"{% if view == "settings" %} aria-current="page"{% endif %}>Settings</a>
     </div>

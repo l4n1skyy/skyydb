@@ -5,16 +5,19 @@ demo (api/index.py) and the README's screenshots.
     python demo/seed.py FOLDER     (FOLDER must not already hold databases)
 """
 
+import hashlib
 import json
 import random
 import sqlite3
+import struct
 import sys
+import zlib
 from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FEATURES = ("chinese", "workouts", "finance", "work", "quotes", "thoughts", "planner")
-MENU = ["home", "finance", "workouts", "work", "chinese", "thoughts", "quotes", "planner"]
+FEATURES = ("chinese", "workouts", "finance", "work", "quotes", "thoughts", "inspo", "planner")
+MENU = ["home", "finance", "workouts", "work", "inspo", "chinese", "thoughts", "quotes", "planner"]
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 WORDS = [("你好", "nǐ hǎo", "hello", 1), ("谢谢", "xièxie", "thank you", 1), ("学习", "xuéxí", "to study", 1), ("朋友", "péngyou", "friend", 1),
@@ -38,6 +41,89 @@ THOUGHTS = [("Spacing beats cramming", "Ten words a day for a week sticks better
 PLANS = [("Push", "pi:barbell", [("Bench press", 3, "8", 30), ("Overhead press", 3, "8", 20), ("Dips", 3, "10", None)]),
          ("Pull", "pi:dumbbell", [("Pull up", 3, "6", None), ("Barbell row", 3, "8", 30), ("Curl", 3, "12", 8)]),
          ("Legs", "pi:legs", [("Squat", 3, "8", 50), ("Romanian deadlift", 3, "8", 40), ("Calf raise", 3, "15", 20)])]
+
+# Inspo's pictures are drawn here, so the repo carries no image files: (words, board, how to draw)
+PINS = [("dusk over the hills", "pixel art", "hills"),
+        ("night sky study", "pixel art", "moon"),
+        ("", "pixel art", "potion"),
+        ("sidebar + cards", "ui", "layout"),
+        ("palette for a reading app", "ui", "swatches")]
+NOTES = [("Big margins, one accent colour, nothing blinking.", "ui"),
+         ("Sprites read better with a dark outline.", "pixel art"),
+         ("Stand tall: ribs down, chin back.", "body")]
+
+
+def png(grid, scale=10):
+    """A PNG from rows of (r, g, b), each cell drawn as a scale x scale square"""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    lines = b"".join((b"\0" + b"".join(bytes(cell) * scale for cell in row)) * scale for row in grid)
+    head = struct.pack(">IIBBBBB", len(grid[0]) * scale, len(grid) * scale, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(lines, 9)) + chunk(b"IEND", b"")
+
+
+def picture(kind, rng):
+    night, dusk, mauve, pink, peach, cream, green, dark = ((20, 17, 15), (59, 47, 73), (122, 84, 128), (192, 112, 130),
+                                                           (216, 138, 82), (227, 194, 126), (105, 128, 90), (42, 33, 29))
+    width, height = {"hills": (48, 60), "moon": (48, 36), "potion": (32, 32), "layout": (48, 32), "swatches": (40, 50)}[kind]
+    grid = [[night] * width for _ in range(height)]
+
+    def box(x, y, w, h, colour):
+        for row in range(max(y, 0), min(y + h, height)):
+            for column in range(max(x, 0), min(x + w, width)):
+                grid[row][column] = colour
+
+    def disc(cx, cy, r, colour):
+        for row in range(cy - r, cy + r + 1):
+            half = int((r * r + r - (row - cy) ** 2) ** 0.5)
+            box(cx - half, row, 2 * half + 1, 1, colour)
+
+    if kind == "hills":
+        for i, colour in enumerate((dusk, mauve, pink, peach)):
+            box(0, i * 10, width, 10, colour)
+        disc(31, 31, 8, cream)
+        for base, step, colour in ((34, 3, green), (42, 2, dark), (51, 4, night)):
+            y = base
+            for x in range(width):
+                if x % step == 0:
+                    y = min(max(y + rng.choice((-2, -1, 1, 2)), base - 5), base + 5)
+                box(x, y, 1, height - y, colour)
+    elif kind == "moon":
+        for _ in range(60):
+            box(rng.randrange(width), rng.randrange(height), 1, 1, rng.choice((cream, mauve, pink)))
+        disc(31, 14, 9, cream)
+        disc(27, 11, 8, night)
+        box(0, 30, width, 6, dark)
+        for x in (5, 11, 40):
+            for i in range(6):
+                box(x - i, 20 + i * 2, 2 * i + 1, 2, green)
+    elif kind == "potion":
+        box(12, 4, 8, 3, peach)
+        box(13, 7, 6, 8, cream)
+        disc(15, 20, 9, cream)
+        box(14, 8, 4, 8, dusk)
+        disc(15, 20, 7, dusk)
+        for row in range(19, 28):
+            for column in range(width):
+                if grid[row][column] == dusk:
+                    grid[row][column] = pink
+        box(11, 16, 2, 4, cream)
+    elif kind == "layout":
+        box(2, 2, 10, 28, dark)
+        for y in range(5, 20, 4):
+            box(4, y, 6, 2, mauve if y == 5 else dusk)
+        box(14, 2, 32, 7, dark)
+        box(16, 4, 12, 3, cream)
+        for x in (14, 25, 36):
+            box(x, 11, 10, 19, dark)
+            box(x + 2, 13, 6, 6, {14: peach, 25: pink, 36: green}[x])
+            box(x + 2, 22, 6, 1, dusk)
+            box(x + 2, 25, 4, 1, dusk)
+    else:
+        for i, colour in enumerate((dusk, mauve, pink, peach, cream, green)):
+            box(3, 3 + i * 8, width - 6, 6, colour)
+    return png(grid)
 
 
 def open_db(folder, name):
@@ -67,6 +153,9 @@ def workouts(conn, today, rng):
     week = {"mon": "Push", "wed": "Pull", "fri": "Legs"}
     for day, plan in week.items():
         conn.execute("INSERT INTO plan_schedule (day, plan_id) VALUES (?, ?)", [day, ids[plan]])
+    # A plan called "Run" is done by a Strava run, so it needs no logged sets
+    runs = conn.execute("INSERT INTO plans (name, icon) VALUES ('Run', 'pi:running-shoe')").lastrowid
+    conn.executemany("INSERT INTO plan_schedule (day, plan_id) VALUES (?, ?)", [("tue", runs), ("sat", runs)])
     run = 1
     for back in range(75, -1, -1):
         day = today - timedelta(days=back)
@@ -149,6 +238,24 @@ def thoughts(conn, today, rng):
         conn.execute("INSERT INTO thought_tags (thought_id, tag) VALUES (?, ?)", [thought, tag])
 
 
+def inspo(conn, today, rng):
+    files = conn.execute("PRAGMA database_list").fetchone()[2]
+    pictures = Path(files).parent / "inspo"
+    pictures.mkdir(exist_ok=True)
+    pins = []
+    for words, board, kind in PINS:
+        data = picture(kind, rng)
+        name = hashlib.sha256(data).hexdigest()[:24] + ".png"
+        (pictures / name).write_bytes(data)
+        pins.append((name, words, board))
+    pins += [("", words, board) for words, board in NOTES]
+    for i, (name, words, board) in enumerate(pins):
+        pin = conn.execute("INSERT INTO items (file, text, added) VALUES (?, ?, ?)",
+                           [name, words, (today - timedelta(days=i * 3)).isoformat()]).lastrowid
+        conn.execute("INSERT INTO item_tags (item_id, tag) VALUES (?, ?)", [pin, board])
+    conn.executemany("INSERT INTO board_order (name, position) VALUES (?, ?)", [("pixel art", 0), ("ui", 1), ("body", 2)])
+
+
 def seed(folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -156,9 +263,9 @@ def seed(folder):
         raise SystemExit(f"{folder} already has databases; give an empty folder.")
     today, rng = date.today(), random.Random(7)
     (folder / "features").write_text("\n".join(FEATURES) + "\n")
-    (folder / "settings.json").write_text(json.dumps({"order": MENU}) + "\n")
+    (folder / "settings.json").write_text(json.dumps({"order": MENU, "clock_font": "cozette"}) + "\n")
     open_db(folder, "work").close()
-    for fill in (chinese, workouts, finance, quotes, thoughts):
+    for fill in (chinese, workouts, finance, quotes, thoughts, inspo):
         conn = open_db(folder, fill.__name__)
         with conn:
             fill(conn, today, rng)
