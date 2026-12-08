@@ -43,7 +43,7 @@ ALSO! fun fact, lots of scraping and apis yummmm. Scrapes sunway elearn/outlook 
 
 - **Home**: today's date, a quote of the day, today's Chinese words, your workout streaks and today's plan, what's left of today's budget, and your open uni tasks from Todoist ([Todoist](#todoist)).
 - **Language**: Chinese (HSK) words in three lists (to learn, to revise, learnt). Learnt words come back to revise after a week by themselves.
-- **Workouts**: log sets (several at once, or a whole plan in one go), make plans with their own icons and put them on days of the week. Stats has a month calendar with your plan icons, a shoe on run days and your week streak, which days you train most, a heatmap of your workout types over 12 weeks, and your running from Strava. History lists every workout and every run. Your plans can also be copied into an Obsidian note ([Plans in Obsidian](#plans-in-obsidian)). Any list (a plan's exercises, a day's log) reorders by dragging the dash handle on the right of each row.
+- **Workouts**: log sets (several at once, or a whole plan in one go), make plans with their own icons and put them on days of the week; This week shows what you did on the days gone by and what's planned for the rest. Stats has a month calendar with your plan icons, a shoe on run days and your week streak, which days you train most, a heatmap of your workout types over 12 weeks, and your running from Strava. History lists every workout and every run. Your plans can also be copied into an Obsidian note ([Plans in Obsidian](#plans-in-obsidian)). Any list (a plan's exercises, a day's log) reorders by dragging the dash handle on the right of each row.
 - **Finance**: expenses against a daily and a monthly budget (with a pie of where it went), savings balances by month, and your investments (read from Interactive Brokers and Wise if you connect them). Expenses can also be jotted in your Obsidian daily notes and logged with one command ([Expenses from Obsidian](#expenses-from-obsidian)).
 - **eLearn**: with `elearn` installed, Courses and Faculty tabs that read Sunway University's eLearn and Outlook ([eLearn and Outlook](#elearn-and-outlook)); Settings holds your courses, the eLearn sign-in and the Todoist token.
 - **Quotes** and **Thoughts**: little notebooks with tags.
@@ -121,7 +121,7 @@ Settings are kept in `settings.json` in this folder (out of git; the password is
 
 ## Strava
 
-Workouts can read every activity you've logged on Strava: your running shows on its Stats tab (totals on top, a shoe on run days in the calendar, distance per week), every run is listed on History, and a run counts towards your streaks. A small scraper in [`scrapers/strava`](scrapers/strava) signs in to strava.com as you and reads your "My Activities" list (every activity, private ones too). Scraping is against Strava's terms, so it reads only your own account, slowly.
+Workouts can read every activity you've logged on Strava: your running shows on its Stats tab (totals on top, a shoe on run days in the calendar, distance per week), every run is listed on History, and a run counts towards your streaks. Make a plan called "Run" and every Strava run counts as that plan done, with nothing to log. A small scraper in [`scrapers/strava`](scrapers/strava) signs in to strava.com as you and reads your "My Activities" list (every activity, private ones too). Scraping is against Strava's terms, so it reads only your own account, slowly.
 
 It needs [uv](https://docs.astral.sh/uv/) and Chromium (`sudo pacman -S uv chromium`). Set it up once:
 

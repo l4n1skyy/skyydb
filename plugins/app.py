@@ -1961,11 +1961,24 @@ async def plans_page(wo, editing):
     sched = await schedule(wo)
     names = {p["id"]: p["name"] for p in plans}
     today = date.today()
-    upcoming = []
+    # This week, Monday to Sunday: a day gone by shows what you did, the others what's planned
+    lifted, ran = await workout_days(wo)
+    week = []
     for k in range(7):
-        d = (today + timedelta(days=k)).isoformat()
+        day = today + timedelta(days=k - today.weekday())
+        d = day.isoformat()
         plan_id, source = scheduled(d, sched)
-        upcoming.append({"date": d, "plan": names.get(plan_id), "plan_id": plan_id, "source": source})
+        # Today shows its plan, or with none, what you've done
+        past = day < today
+        if past or (day == today and plan_id not in names):
+            what = [(p["name"], p["icon"]) for p in plans_done(day, lifted, plans, sched, ran)]
+            if day in ran and not any(map(is_run_plan, plans)):
+                what.append(("Run", "pi:running-shoe"))
+            if day in lifted and not plans_done(day, lifted, plans, sched):
+                what.append(("Other", ""))
+        else:
+            what = [(p["name"], p["icon"]) for p in plans if p["id"] == plan_id]
+        week.append({"date": d, "past": past, "today": day == today, "what": what, "plan_id": plan_id, "source": source})
     one_offs = [{"date": d, "plan": names.get(pid)} for d, pid in sorted(sched.items())
                 if DATE_RE.match(d) and d >= today.isoformat()]
     edit = None
@@ -1974,7 +1987,7 @@ async def plans_page(wo, editing):
     elif editing and editing.isdigit():
         edit = next((p for p in plans if p["id"] == int(editing)), None)
     return dict(
-        plans=plans, upcoming=upcoming, one_offs=one_offs, edit=edit,
+        plans=plans, week=week, one_offs=one_offs, edit=edit,
         weekly=[(key, WEEKDAY_NAMES[i], sched.get(key)) for i, key in enumerate(WEEKDAYS)],
         exercise_names=[r["name"] for r in await rows(wo, "SELECT name FROM exercises ORDER BY name COLLATE NOCASE")],
         plan_icons=PLAN_ICONS, icons={p["id"]: p["icon"] for p in plans},
@@ -2252,15 +2265,22 @@ async def workout_stats(wo, month):
     return dict(weekdays=weekdays, calendar=await workout_calendar(wo, month), types=await workout_types(wo))
 
 
-def plans_done(d, lifted, plans, sched):
-    """The plans a day's workout was: logged under the plan's own name, or sharing exercises with it,
-    best match first, the day's scheduled plan winning a tie"""
+def is_run_plan(plan):
+    """A plan called "Run" is tied to Strava: a run there is that plan done, without logging it"""
+    return plan["name"].lower() in ("run", "running")
+
+
+def plans_done(d, lifted, plans, sched, ran=()):
+    """The plans a day's workout was: logged under the plan's own name, or sharing exercises with it
+    (for a "Run" plan, also a Strava run that day), best match first, the day's scheduled plan
+    winning a tie"""
     did = {e.lower() for e in lifted.get(d, [])}
     planned, _ = scheduled(d.isoformat(), sched)
     scored = []
     for p in plans:
         # (a whole plan logged at once can also be a single entry under the plan's name)
         score = len(did & {e["exercise"].lower() for e in p["exercises"]}) + 2 * (p["name"].lower() in did)
+        score = score or 2 * (d in ran and is_run_plan(p))
         if score:
             scored.append((-score, p["id"] != planned, p["name"].lower(), p))
     return [p for *_, p in sorted(scored)]
@@ -2270,8 +2290,9 @@ TYPE_WEEKS = 12
 
 
 async def workout_types(wo):
-    """The Stats tab's heatmap: for each type of workout (running, each plan, and "Other" for what
-    matches no plan), the days you did it in each of the last 12 weeks"""
+    """The Stats tab's heatmap: for each type of workout (each plan, "Other" for what matches no
+    plan, and "Running" for Strava runs when no plan is for them), the days you did it in each of
+    the last 12 weeks"""
     lifted, ran = await workout_days(wo)
     plans, sched = await all_plans(wo), await schedule(wo)
     today = date.today()
@@ -2284,12 +2305,10 @@ async def workout_types(wo):
         if not 0 <= i < TYPE_WEEKS:
             continue
         run[i] += d in ran
-        if d in lifted:
-            matched = plans_done(d, lifted, plans, sched)
-            for p in matched:
-                by_plan[p["id"]][i] += 1
-            other[i] += not matched
-    kinds = [("Running", "pi:running-shoe", run)] if ran else []
+        for p in plans_done(d, lifted, plans, sched, ran):
+            by_plan[p["id"]][i] += 1
+        other[i] += d in lifted and not plans_done(d, lifted, plans, sched)
+    kinds = [("Running", "pi:running-shoe", run)] if ran and not any(map(is_run_plan, plans)) else []
     kinds += [(p["name"], p["icon"], by_plan[p["id"]]) for p in plans]
     if any(other):
         kinds.append(("Other", "", other))
@@ -2337,11 +2356,14 @@ async def workout_calendar(wo, month):
             if d.month != first.month:
                 days.append(None)
                 continue
-            matched = plans_done(d, lifted, plans, sched) if d in lifted else []
-            # Up to two icons: the plan(s) it was, and a shoe for a run; a dot when there's more
-            icons = [p["icon"] for p in matched] + (["pi:running-shoe"] if d in ran else [])
-            if d in ran and len(icons) > 2:
-                icons = icons[:1] + ["pi:running-shoe"] + icons[1:-1]
+            matched = plans_done(d, lifted, plans, sched, ran)
+            # Up to two icons: the plan(s) it was, and for a run the "Run" plan's icon (a shoe when
+            # there's no such plan), which is always one of the two; a dot when there's more
+            icons = [p["icon"] for p in matched]
+            if d in ran:
+                run_icon = next((p["icon"] for p in matched if is_run_plan(p)), "pi:running-shoe")
+                icons = [p["icon"] for p in matched if not is_run_plan(p)]
+                icons.insert(min(len(icons), 1), run_icon)
             days.append(dict(
                 day=d.day, iso=d.isoformat(), done=d in done, what=what(d), today=d == today, future=d > today,
                 icons=icons[:2], more=len(icons) > 2,

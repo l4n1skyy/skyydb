@@ -165,16 +165,20 @@
 </form>
 {% else %}
 <section class="panel coming-up">
-  <h2>Coming up</h2>
+  <h2>This week</h2>
   <ol class="upcoming-days">
-    {% for u in upcoming %}
-    <li{% if loop.first %} class="today"{% endif %}>
-      <button type="button" class="day-card" data-day="{{ u.date }}" data-label="{{ 'Today' if loop.first else u.date|nice_date }}"
-              data-plan="{{ u.plan_id or '' }}" data-one-off="{{ 1 if u.source == 'one-off' else '' }}" title="Change the plan for this day">
-        <span class="when">{{ "Today" if loop.first else u.date|nice_date }}</span>
-        <span class="what{{ '' if u.plan else ' rest' }}">{% if u.plan_id and icons[u.plan_id] %}{{ px(icons[u.plan_id], "plan-icon") }}{% endif %}{{ u.plan or "Rest" }}</span>
-        {% if u.source == "one-off" %}<span class="badge">one-off</span>{% endif %}
-      </button>
+    {% for u in week %}
+    {% set label = "Today" if u.today else u.date|nice_date %}
+    <li{% if u.today %} class="today"{% endif %}>
+      {# A day gone by opens its log; today and later ones, the popup to change their plan #}
+      {% if u.past %}<a class="day-card" href="/workouts?date={{ u.date }}" title="Open this day's log">
+      {% else %}<button type="button" class="day-card" data-day="{{ u.date }}" data-label="{{ label }}"
+              data-plan="{{ u.plan_id or '' }}" data-one-off="{{ 1 if u.source == 'one-off' else '' }}" title="Change the plan for this day">{% endif %}
+        <span class="when">{{ label }}</span>
+        {% for name, icon in u.what %}<span class="what">{% if icon %}{{ px(icon, "plan-icon") }}{% endif %}{{ name }}</span>
+        {% else %}<span class="what rest">Rest</span>{% endfor %}
+        {% if not u.past and u.source == "one-off" %}<span class="badge">one-off</span>{% endif %}
+      {% if u.past %}</a>{% else %}</button>{% endif %}
     </li>
     {% endfor %}
   </ol>

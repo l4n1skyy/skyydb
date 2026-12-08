@@ -353,10 +353,10 @@ function initPage() {
     });
   }
 
-  // --- Workouts > Plans: a day in Coming up opens a popup to give that date its own plan
+  // --- Workouts > Plans: a day in This week opens a popup to give that date its own plan
 
   const dayDialog = $("#day-plan-dialog");
-  for (const card of $$(".day-card")) {
+  for (const card of $$("button.day-card")) {
     card.addEventListener("click", () => {
       const form = $("form", dayDialog);
       form.elements.date.value = card.dataset.day;
