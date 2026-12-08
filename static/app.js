@@ -418,6 +418,12 @@ function initPage() {
       player.load();
     };
     view?.addEventListener("close", stopPlayer);
+    // The unlock can run out (or the app restart) with the board still open: the video is refused,
+    // so load the page again to get the password popup
+    const player = view && $(".pin-show video", view);
+    player?.addEventListener("error", async () => {
+      if (player.hasAttribute("src") && (await fetch(player.src, { method: "HEAD" })).status === 403) location.reload();
+    });
     // A video plays silently while the pointer is on it
     for (const pin of pins) {
       const video = $("video", pin);
