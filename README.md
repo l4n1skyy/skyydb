@@ -250,7 +250,7 @@ Bundled in `static/fonts/`, each with its licence:
 
 - [Pixicons](https://www.pixicons.io) (MIT): the pixel icons for pages and plans (a few more sports icons were drawn for skyydb, in `static/fonts/pixicons/extra.json`)
 - [HackerNoon Pixel Icon Library](https://github.com/hackernoon/pixel-icon-library) (MIT): more pixel icons
-- [Cozette](https://github.com/slavfox/Cozette) (MIT): the app's small glyphs (lock, cog, tick)
+- [Cozette](https://github.com/slavfox/Cozette) (MIT): the app's small glyphs (tick, calendar, handle)
 - [RuneScape Quill 8](https://github.com/RuneStar/fonts) from RuneStar's Old School RuneScape fonts (CC0): the font of quotes and thoughts
 
 Quotes come from [ZenQuotes](https://zenquotes.io), share prices from Yahoo Finance.

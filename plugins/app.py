@@ -253,7 +253,7 @@ DEFAULT_SETTINGS = {"names": {}, "icons": {}, "order": [], "hidden": [], "locked
 
 # Pixel icons, by name: the HackerNoon Pixel Icon Library font (static/fonts/hackernoon, MIT),
 # and Pixicons (static/fonts/pixicons, MIT; 11x11 bitmaps, drawn here as SVG), named "pi:<name>".
-# (The small icons of the app itself, like the lock and the cog, come from Cozette's font.)
+# (The lock, cog, checkboxes and toggles are drawn in static/app.css.)
 PX = {name: chr(int(code, 16)) for name, code in
       json.loads((ROOT / "static" / "fonts" / "hackernoon" / "icons.json").read_text()).items()}
 PIXICONS = {"pi:" + name: bits for source in ("icons.json", "extra.json")

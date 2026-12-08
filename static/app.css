@@ -5,7 +5,7 @@
 
 /* Pixel icons. Pages', plans' and the streak's: the HackerNoon Pixel Icon Library (MIT,
    static/fonts/hackernoon), on a 24px grid, so sharpest at 24px or 12px; in a template px("fire").
-   The app's own small icons (lock, cog, tick, calendar, handle): Cozette's Nerd Font glyphs (MIT,
+   The app's other small icons (tick, calendar, handle): Cozette's Nerd Font glyphs (MIT,
    static/fonts/cozette), a 13px font, so sharpest at 13px or 26px. */
 @font-face {
   font-family: "hackernoon";
@@ -84,15 +84,41 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
 }
 .top-link:hover { color: var(--text); background: var(--surface); }
 .top-link[aria-current] { color: var(--text); background: var(--surface-2); }
-/* Cozette's icons in the top bar: question mark, cog, lock, open lock */
-.help-link::before, .settings-link::before, .lock-again::before, .unlock-link::before, .lock-glyph::before, .main-nav a.locked::before {
-  font-family: "cozette"; font-size: 26px; line-height: 1; font-weight: normal;
+/* My own pixel icons: the lock, open lock, question mark, cog, checkbox and toggle. One drawn pixel
+   (--art) is a whole number of screen pixels at the usual scales, so they stay sharp. */
+:root {
+  --art: calc(4px / 3);  /* 2 screen pixels at 150% */
+  --i-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h3v1h-3zM2 1h1v1h-1zM6 1h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM1 3h7v1h-7zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM1 9h7v1h-7z'/%3E%3C/svg%3E");
+  --i-unlock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h3v1h-3zM2 1h1v1h-1zM6 1h1v1h-1zM2 2h1v1h-1zM1 3h7v1h-7zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM1 9h7v1h-7z'/%3E%3C/svg%3E");
+  --i-help: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM3 2h3v1h-3zM8 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h2v1h-2zM8 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM7 8h1v1h-1zM2 9h5v1h-5z'/%3E%3C/svg%3E");
+  --i-cog: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h4v1h-4zM1 1h3v1h-3zM6 1h3v1h-3zM1 2h1v1h-1zM8 2h1v1h-1zM0 3h2v1h-2zM4 3h2v1h-2zM8 3h2v1h-2zM0 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM0 6h2v1h-2zM4 6h2v1h-2zM8 6h2v1h-2zM1 7h1v1h-1zM8 7h1v1h-1zM1 8h3v1h-3zM6 8h3v1h-3zM3 9h4v1h-4z'/%3E%3C/svg%3E");
+  --i-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h8v1h-8zM0 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM9 5h1v1h-1zM0 6h1v1h-1zM9 6h1v1h-1zM0 7h1v1h-1zM9 7h1v1h-1zM0 8h1v1h-1zM9 8h1v1h-1zM1 9h8v1h-8z'/%3E%3C/svg%3E");
+  --i-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h8v1h-8zM0 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM9 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM9 6h1v1h-1zM0 7h1v1h-1zM9 7h1v1h-1zM0 8h1v1h-1zM9 8h1v1h-1zM1 9h8v1h-8z'/%3E%3C/svg%3E");
+  --i-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h8v1h-8zM0 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM2 2h2v1h-2zM9 2h1v1h-1zM0 3h1v1h-1zM2 3h2v1h-2zM9 3h1v1h-1zM0 4h1v1h-1zM9 4h1v1h-1zM1 5h8v1h-8z'/%3E%3C/svg%3E");
+  --i-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h8v1h-8zM0 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM6 2h2v1h-2zM9 2h1v1h-1zM0 3h1v1h-1zM6 3h2v1h-2zM9 3h1v1h-1zM0 4h1v1h-1zM9 4h1v1h-1zM1 5h8v1h-8z'/%3E%3C/svg%3E");
 }
-.help-link::before { content: "\f059"; }
-.settings-link::before { content: "\f013"; }
-.lock-again::before, .lock-glyph::before { content: "\f023"; }
-.unlock-link::before { content: "\f09c"; }
-.main-nav a.locked::before { font-size: 13px; }
+@media (max-resolution: 1.25dppx) { :root { --art: 2px; } }
+@media (min-resolution: 1.75dppx) { :root { --art: 1.5px; } }
+.help-link::before, .settings-link::before, .lock-again::before, .unlock-link::before, .lock-glyph::before, .main-nav a.locked::before {
+  content: ""; display: inline-block; flex: none; vertical-align: middle;
+  width: calc(var(--w, 9) * var(--art)); height: calc(var(--h, 10) * var(--art));
+  background: currentColor; mask: var(--icon, var(--i-lock)) 0 0 / 100% 100% no-repeat;
+}
+.help-link::before { --icon: var(--i-help); }
+.settings-link::before { --icon: var(--i-cog); --w: 10; }
+.unlock-link::before { --icon: var(--i-unlock); }
+.help-link, .settings-link, .lock-again, .unlock-link { min-height: 34px; }
+
+/* Checkboxes (the on/off switches and tag chips are their own thing) */
+input[type="checkbox"]:not(.switch input, .tag-pick input) {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; padding: 0; border: 0; background: none;
+  width: calc(10 * var(--art)); height: calc(10 * var(--art)); vertical-align: middle; cursor: pointer;
+}
+input[type="checkbox"]:not(.switch input, .tag-pick input)::before {
+  content: ""; position: absolute; inset: 0; background: var(--muted); mask: var(--i-box) 0 0 / 100% 100% no-repeat;
+}
+input[type="checkbox"]:not(.switch input, .tag-pick input):hover::before { background: var(--text); }
+input[type="checkbox"]:not(.switch input, .tag-pick input):checked::before { background: var(--accent); mask-image: var(--i-tick); }
 .top-link { padding: 4px 10px 4px 6px; }
 .top-link.help-link { padding: 4px 6px; }  /* icon only */
 .main-nav a:has(.nav-icon), .main-nav a.locked { display: inline-flex; align-items: center; gap: 6px; padding-left: 8px; }
@@ -101,7 +127,7 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
 /* Locked pages: the name is blurred like censored text (its shape still shows) behind a lock */
 .censored, .main-nav a.locked .nav-name { filter: blur(2.2px); user-select: none; -webkit-user-select: none; }
 .main-nav a.locked { display: inline-flex; align-items: center; gap: 6px; }
-.main-nav a.locked::before { content: "\f023"; color: var(--accent); }
+.main-nav a.locked::before { color: var(--accent); }
 
 main { max-width: 1240px; margin: 0 auto; padding: 24px; }
 
@@ -964,7 +990,7 @@ table.costs td.n { width: 6.5em; }
 .home-cols.no-side { grid-template-columns: minmax(0, 1fr); }
 .home-quote .credit { display: block; margin-top: 4px; font-size: 0.72rem; opacity: 0.7; text-decoration: none; }
 .home-quote .credit:hover { opacity: 1; text-decoration: underline; }
-.zen-toggle { margin: 0 14px 0 0; } .zen-toggle input { accent-color: var(--accent); }
+.zen-toggle { margin: 0 14px 0 0; }
 .zen-toggle input[type=number] { width: 4.2em; padding: 3px 6px; margin: 0 2px; }
 .zen-add { margin: 0 14px 0 0; }
 
@@ -983,9 +1009,8 @@ table.costs td.n { width: 6.5em; }
 .form-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
 @media (max-width: 700px) { .course-table { table-layout: auto; } .course-table input:not([type="checkbox"]) { width: 100%; min-width: 7em; } }
 .course-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.course-table input[type="checkbox"] { accent-color: var(--accent); }
 .course-table th:nth-child(4), .course-table td:nth-child(4) { padding-left: 0; padding-right: 12px; text-align: center; }
-.course-table input[type="checkbox"] { width: auto; margin: 0; vertical-align: middle; }
+.course-table input[type="checkbox"] { margin: 0; }
 
 /* Home: Workouts panel = one strip: today's plan (with the log button) and the two streaks */
 .home-workouts { gap: 10px; }
@@ -1075,7 +1100,7 @@ main.loading { opacity: 0.45; }
   color: var(--muted); text-decoration: none; border-radius: inherit; transition: color 0.15s;
 }
 .locked-cover .lock-glyph { color: inherit; }
-.locked-cover .lock-glyph::before { font-size: 1.8rem; }
+.locked-cover .lock-glyph::before { --art: 2.6667px; }
 .locked-cover:hover { color: var(--accent); }
 
 /* --- Settings ------------------------------------------------------------------- */
@@ -1099,15 +1124,15 @@ main.loading { opacity: 0.45; }
 /* An on/off switch made from a checkbox */
 .switch { display: inline-flex; flex-direction: row; align-items: center; gap: 10px; color: var(--text); font-size: 0.95rem; cursor: pointer; }
 .switch input {
-  appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 36px; height: 20px; padding: 0; margin: 0;
-  border-radius: 10px; border: 1px solid var(--axis); background: var(--surface-2); cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; width: calc(10 * var(--art)); height: calc(10 * var(--art));
+  padding: 0; margin: 0; border: 0; background: none; cursor: pointer;
 }
 .switch input::before {
-  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
-  background: var(--muted); transition: transform 0.15s, background 0.15s;
+  content: ""; position: absolute; left: 0; top: calc(2 * var(--art)); width: 100%; height: calc(6 * var(--art));
+  background: var(--muted); mask: var(--i-off) 0 0 / 100% 100% no-repeat;
 }
-.switch input:checked { background: var(--accent); border-color: var(--accent); }
-.switch input:checked::before { transform: translateX(16px); background: var(--on-accent); }
+.switch input:hover:not(:disabled)::before { background: var(--text); }
+.switch input:checked::before { background: var(--accent); mask-image: var(--i-on); }
 .switch input:disabled { opacity: 0.35; cursor: not-allowed; }
 .switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -1403,7 +1428,6 @@ table.costs-total td { border-top: 1px solid var(--axis); border-bottom: 0; font
 }
 /* Finance > Settings: the Daily / Monthly ticks, and Connections in its own card */
 .flag-col { text-align: center; width: 6em; }
-.flag-col input { accent-color: var(--accent); width: 16px; height: 16px; }
 .connections { margin-top: 20px; }
 .connections h2 { margin-bottom: 12px; }
 .connections .ibkr-form { margin-bottom: 16px; }  /* room between Save and the note under it */
