@@ -1280,3 +1280,12 @@ document.addEventListener("wheel", (e) => {
   e.preventDefault();
   row.scrollLeft += e.deltaY;
 }, {passive: false});
+
+// Ctrl+Enter anywhere in Finance's "Add an expense" form adds the expense
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
+  const form = e.target.closest && e.target.closest('form[action="/finance/expense"]');
+  if (!form) return;
+  e.preventDefault();
+  form.requestSubmit();
+});
